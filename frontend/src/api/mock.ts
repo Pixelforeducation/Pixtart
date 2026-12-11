@@ -1,7 +1,10 @@
 // API falsa en memoria para desarrollar y testear sin backend (VITE_MOCK=1).
 import { ErrorApi, type Api } from "./cliente";
 import type * as T from "./tipos";
+import { TIPOS_PREGUNTA } from "./tipos";
 import { problemaLista } from "../lib/pdfs";
+import { MASCOTAS } from "../arte";
+import { PALETAS } from "../theme/paleta";
 
 type Id = number | string;
 
@@ -143,6 +146,198 @@ function cursoBorrador(): T.Curso {
   return c;
 }
 
+function preguntaSimulada(id: number, tipo: T.TipoPregunta, fuente: string): T.Pregunta {
+  const extra = { fuente_documento: fuente };
+  switch (tipo) {
+    case "multiple_choice":
+      return p(id, tipo, "Pregunta de opción múltiple de ejemplo.", 0, {
+        ...extra, opciones: ["Respuesta de ejemplo", "Distractor A", "Distractor B"],
+      });
+    case "true_false":
+      return p(id, tipo, "Enunciado de verdadero o falso de ejemplo.", true, extra);
+    case "fill_text":
+      return p(id, tipo, "Completa la palabra de ejemplo: ____.", ["concepto"], extra);
+    case "fill_code":
+      return p(id, tipo, "Completa el código de ejemplo: ____.", ["print('hola')"], extra);
+    case "numeric":
+      return p(id, tipo, "Ejercicio numérico de ejemplo: ¿cuánto es 2 + 2?", 4, extra);
+    case "ordering":
+      return p(id, tipo, "Ordena los pasos de ejemplo.", [0, 1, 2], {
+        ...extra, opciones: ["Paso A", "Paso B", "Paso C"],
+      });
+    case "open":
+    case "math_problem":
+    case "proof":
+      return p(id, tipo, "Pregunta abierta de ejemplo para probar la pantalla.", "Respuesta de ejemplo.", {
+        ...extra, tiempo_s: 900,
+      });
+  }
+}
+
+function cursoSimulado(id: number, pdfs: File[], config: T.ConfigCurso): T.Curso {
+  const tipos: T.TipoPregunta[] = config.tipos.length ? config.tipos : ["multiple_choice"];
+  const preguntas = Array.from({ length: config.num_preguntas }, (_, i) =>
+    preguntaSimulada(nuevoId(), tipos[i % tipos.length], pdfs[i % pdfs.length].name),
+  );
+  const niveles: T.Nivel[] = [];
+  for (let i = 0; i < preguntas.length; i += 5) {
+    const orden = niveles.length + 1;
+    niveles.push({
+      id: nuevoId(),
+      titulo: orden === 1 ? "Calentamiento" : `Nivel ${orden}`,
+      orden,
+      es_calentamiento: orden === 1,
+      preguntas: preguntas.slice(i, i + 5),
+    });
+  }
+  const titulo = config.titulo?.trim() || pdfs[0].name.replace(/\.pdf$/i, "");
+  return {
+    id,
+    titulo,
+    tema: titulo.toLocaleLowerCase(),
+    estado: "borrador",
+    secciones: [{ id: nuevoId(), titulo: "Temas de práctica", orden: 1, niveles }],
+  };
+}
+
+function objetoImportado(valor: unknown): Record<string, unknown> | null {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor)
+    ? valor as Record<string, unknown>
+    : null;
+}
+
+function cadenaImportada(valor: unknown, campo: string, requerida = false): string {
+  if (typeof valor !== "string" || (requerida && !valor.trim())) {
+    throw new ErrorApi(422, `El campo «${campo}» debe ser texto${requerida ? " y no estar vacío" : ""}.`);
+  }
+  return valor;
+}
+
+function respuestaImportada(valor: unknown): valor is T.RespuestaPregunta {
+  return typeof valor === "string" || typeof valor === "number" || typeof valor === "boolean" ||
+    (Array.isArray(valor) && (valor.every((x) => typeof x === "string") || valor.every((x) => typeof x === "number")));
+}
+
+function tipoPreguntaImportado(valor: unknown): valor is T.TipoPregunta {
+  return typeof valor === "string" && (TIPOS_PREGUNTA as readonly string[]).includes(valor);
+}
+
+function opcionesImportadas(valor: unknown): valor is string[] | null {
+  return valor === null || (Array.isArray(valor) && valor.every((x): x is string => typeof x === "string"));
+}
+
+function cursoImportado(valor: unknown): T.Curso {
+  const raw = objetoImportado(valor);
+  if (!raw) throw new ErrorApi(422, "El archivo debe contener un objeto JSON de curso.");
+  const titulo = cadenaImportada(raw.titulo, "titulo", true).trim();
+  const tema = raw.tema === undefined ? "" : cadenaImportada(raw.tema, "tema");
+  if (!Array.isArray(raw.secciones) || !raw.secciones.length || raw.secciones.length > 30) {
+    throw new ErrorApi(422, "El curso debe incluir entre 1 y 30 secciones.");
+  }
+  let total = 0;
+  const secciones: T.Seccion[] = raw.secciones.map((valorSeccion, i) => {
+    const rawSeccion = objetoImportado(valorSeccion);
+    if (!rawSeccion) throw new ErrorApi(422, `La sección ${i + 1} no es válida.`);
+    const tituloSeccion = cadenaImportada(rawSeccion.titulo, `secciones.${i}.titulo`, true).trim();
+    if (!Array.isArray(rawSeccion.niveles) || !rawSeccion.niveles.length || rawSeccion.niveles.length > 30) {
+      throw new ErrorApi(422, `La sección «${tituloSeccion}» debe incluir de 1 a 30 niveles.`);
+    }
+    const niveles: T.Nivel[] = rawSeccion.niveles.map((valorNivel, j) => {
+      const rawNivel = objetoImportado(valorNivel);
+      if (!rawNivel) throw new ErrorApi(422, `El nivel ${j + 1} de «${tituloSeccion}» no es válido.`);
+      const tituloNivel = cadenaImportada(rawNivel.titulo, `niveles.${j}.titulo`, true).trim();
+      const calentamiento = rawNivel.es_calentamiento ?? false;
+      if (typeof calentamiento !== "boolean") {
+        throw new ErrorApi(422, `«es_calentamiento» debe ser verdadero o falso en «${tituloNivel}».`);
+      }
+      const preguntasRaw = rawNivel.preguntas ?? [];
+      if (!Array.isArray(preguntasRaw)) throw new ErrorApi(422, `Las preguntas de «${tituloNivel}» deben ser una lista.`);
+      total += preguntasRaw.length;
+      if (total > 200) throw new ErrorApi(422, "El curso puede incluir como máximo 200 preguntas.");
+      const preguntas = preguntasRaw.map((valorPregunta, k) => {
+        const q = objetoImportado(valorPregunta);
+        if (!q || !tipoPreguntaImportado(q.tipo)) {
+          throw new ErrorApi(422, `La pregunta ${k + 1} de «${tituloNivel}» tiene un tipo desconocido.`);
+        }
+        const tipo = q.tipo;
+        const enunciado = cadenaImportada(q.enunciado, `preguntas.${k}.enunciado`, true);
+        if (!("respuesta" in q) || !respuestaImportada(q.respuesta)) {
+          throw new ErrorApi(422, `La respuesta de la pregunta ${k + 1} no tiene un formato compatible.`);
+        }
+        const opcionesRaw = q.opciones ?? null;
+        if (!opcionesImportadas(opcionesRaw)) {
+          throw new ErrorApi(422, `Las opciones de la pregunta ${k + 1} deben ser una lista de texto.`);
+        }
+        const dificultad = q.dificultad ?? 3;
+        if (typeof dificultad !== "number" || !Number.isInteger(dificultad) || dificultad < 1 || dificultad > 5) {
+          throw new ErrorApi(422, `La dificultad de la pregunta ${k + 1} debe estar entre 1 y 5.`);
+        }
+        const tiempo = q.tiempo_s;
+        if (tiempo !== undefined && tiempo !== null &&
+          (typeof tiempo !== "number" || !Number.isInteger(tiempo) || tiempo < 5 || tiempo > 3600)) {
+          throw new ErrorApi(422, `El tiempo de la pregunta ${k + 1} debe estar entre 5 y 3600 segundos.`);
+        }
+        const tolerancia = q.tolerancia ?? (tipo === "numeric" ? 0 : null);
+        if (tolerancia !== null && (typeof tolerancia !== "number" || !Number.isFinite(tolerancia) || tolerancia < 0)) {
+          throw new ErrorApi(422, `La tolerancia de la pregunta ${k + 1} debe ser un número no negativo.`);
+        }
+        const fuentePagina = q.fuente_pagina ?? null;
+        if (fuentePagina !== null && (typeof fuentePagina !== "number" || !Number.isInteger(fuentePagina))) {
+          throw new ErrorApi(422, `La página de origen de la pregunta ${k + 1} debe ser un número entero.`);
+        }
+        const fuenteDocumento = q.fuente_documento === undefined || q.fuente_documento === null
+          ? null
+          : cadenaImportada(q.fuente_documento, `preguntas.${k}.fuente_documento`);
+        const explicacion = q.explicacion === undefined ? "" : cadenaImportada(q.explicacion, `preguntas.${k}.explicacion`);
+        const pista = q.pista === undefined || q.pista === null ? null : cadenaImportada(q.pista, `preguntas.${k}.pista`);
+        const pregunta = p(nuevoId(), tipo, enunciado, q.respuesta, {
+          opciones: opcionesRaw,
+          tolerancia,
+          explicacion,
+          pista,
+          dificultad,
+          tiempo_s: tiempo ?? (tipo === "math_problem" || tipo === "proof" ? 900 : 45),
+          fuente_pagina: fuentePagina,
+          fuente_documento: fuenteDocumento,
+        });
+        const opciones = pregunta.opciones ?? [];
+        const respuesta = pregunta.respuesta;
+        const errores: string[] = [];
+        if (!enunciado.trim()) errores.push("enunciado vacío");
+        if (!explicacion.trim()) errores.push("explicación vacía");
+        if (tipo === "multiple_choice" &&
+          (typeof respuesta !== "number" || !Number.isInteger(respuesta) || opciones.length < 3 || respuesta < 0 || respuesta >= opciones.length)) errores.push("opciones o respuesta inválidas");
+        if (tipo === "true_false" && typeof respuesta !== "boolean") errores.push("respuesta inválida");
+        if ((tipo === "fill_text" || tipo === "fill_code") &&
+          (!Array.isArray(respuesta) || !respuesta.length || !respuesta.every((x) => typeof x === "string" && x.trim()))) errores.push("respuesta inválida");
+        if (tipo === "numeric" && (typeof respuesta !== "number" || !Number.isFinite(respuesta))) errores.push("respuesta numérica inválida");
+        if (tipo === "ordering") {
+          const indices = Array.isArray(respuesta) &&
+            respuesta.every((x): x is number => typeof x === "number" && Number.isInteger(x));
+          const ordenValido = indices && respuesta.length === opciones.length &&
+            [...respuesta].sort((a, b) => a - b).every((x, i) => x === i);
+          if (!ordenValido || opciones.length < 2) errores.push("orden inválido");
+        }
+        if ((tipo === "open" || tipo === "math_problem" || tipo === "proof") &&
+          (typeof respuesta !== "string" || !respuesta.trim())) errores.push("respuesta de referencia vacía");
+        pregunta.problemas = errores;
+        pregunta.valida = !errores.length;
+        return pregunta;
+      });
+      return {
+        id: nuevoId(),
+        titulo: tituloNivel,
+        orden: j + 1,
+        es_calentamiento: calentamiento,
+        preguntas,
+      };
+    });
+    return { id: nuevoId(), titulo: tituloSeccion, orden: i + 1, niveles };
+  });
+  if (!total) throw new ErrorApi(422, "El curso debe incluir al menos una pregunta.");
+  return { id: nuevoId(), titulo, tema, estado: "borrador", secciones };
+}
+
 const ESTADOS_TRABAJO: T.EstadoTrabajo[] = ["subiendo", "leyendo", "analizando", "generando", "validando", "listo"];
 
 export interface OpcionesMock {
@@ -150,12 +345,14 @@ export interface OpcionesMock {
   usuarios?: Record<string, string>;
   estado?: Partial<T.Estado>;
   conKey?: boolean;
+  perfilMaxeado?: boolean;
   ahora?: () => number;
   /** Ids de niveles ya completados (para ver el camino con avance). */
   completados?: string[];
 }
 
 export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
+  const perfilMaxeado = op.perfilMaxeado ?? false;
   const ahora = op.ahora ?? (() => Date.now());
   const usuarios: Record<string, string> = { "demo@pixtart.mx": "contrasena123", ...op.usuarios };
   let keys: T.ApiKey[] = op.conKey === false ? [] : [
@@ -163,6 +360,20 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
   ];
   let limites: T.Limites = { tope_diario_tokens: 200000, tope_mensual_tokens: 3000000, usados_hoy: 12340, usados_mes: 410200 };
   const cursos = new Map<string, T.Curso>([["1", cursoEjemplo()], ["2", cursoBorrador()]]);
+  if (perfilMaxeado) {
+    cursos.get("1")?.secciones.push({
+      id: 12,
+      titulo: "Desafío extra",
+      orden: 3,
+      niveles: [{
+        id: 120,
+        titulo: "Nivel de prueba",
+        orden: 1,
+        es_calentamiento: false,
+        preguntas: [p(12, "true_false", "Nivel simulado para desbloquear el catálogo de jefes.", true)],
+      }],
+    });
+  }
   const creados: Record<string, string> = { "1": "2026-11-20T10:00:00Z", "2": "2026-11-23T10:00:00Z" };
   const trabajos = new Map<string, { pasos: number; cursoId?: string }>();
   const completados = new Set<string>(op.completados ?? []);
@@ -192,6 +403,39 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
       "mascota_crystal-owl": { xp: 75, etapa: 2, xp_siguiente: 200 },
     },
     ...op.estado,
+    ...(perfilMaxeado ? {
+      xp_total_por_tema: { biologia: 100000, matematicas: 100000, probabilidad: 100000, sistemas: 100000, fuentes: 100000 },
+      tier_por_tema: { biologia: 6, matematicas: 6, probabilidad: 6, sistemas: 6, fuentes: 6 },
+      xp_color: 100000,
+      paletas_desbloqueadas: PALETAS.map((paleta) => paleta.id),
+      monedas: 100000,
+      escudos: 2,
+      vidas: 100000,
+      mascota: {
+        id: "mascota-maxeada",
+        especie: "onyx-dragon",
+        rareza: "legendaria",
+        viva: true,
+        revive_en: null,
+        comida: 100000,
+        hambrienta: false,
+        ayudas_restantes_nivel: 3,
+        xp: 100000,
+        etapa: 3,
+        xp_siguiente: null,
+        racha_sin_ayuda: 100000,
+      },
+      inventario: [
+        { item_id: "botiquin", cantidad: 100000 },
+        { item_id: "comida", cantidad: 100000 },
+        { item_id: "pocion_resurreccion", cantidad: 100000 },
+        { item_id: "escudo", cantidad: 100000 },
+        ...MASCOTAS.flatMap(({ especie }) => especie ? [{ item_id: `mascota_${especie}`, cantidad: 1 }] : []),
+      ],
+      evoluciones_mascotas: Object.fromEntries(
+        MASCOTAS.flatMap(({ especie }) => especie ? [[`mascota_${especie}`, { xp: 100000, etapa: 3 as const, xp_siguiente: null }]] : []),
+      ),
+    } : {}),
   };
   const tienda: T.ArticuloTienda[] = [
     { item_id: "botiquin", nombre: "Botiquín", rareza: "comun", precio: 400, clase: "consumible" },
@@ -307,17 +551,19 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
       if (!keys.length) throw new ErrorApi(400, "Conecta tu API key antes de crear un curso.");
       const problema = problemaLista(pdfs);
       if (problema) throw new ErrorApi(422, problema);
-      const c = cursoBorrador();
-      c.id = nuevoId();
-      c.titulo = config.titulo || pdfs[0].name.replace(/\.pdf$/i, "");
-      // como el backend: cada pregunta cita el PDF del que sale (aquí, por turnos)
-      let k = 0;
-      for (const s of c.secciones) for (const n of s.niveles) for (const q of n.preguntas) q.fuente_documento = pdfs[k++ % pdfs.length].name;
+      const id = nuevoId();
+      const c = cursoSimulado(id, pdfs, config);
       cursos.set(String(c.id), c);
       creados[String(c.id)] = new Date(ahora()).toISOString();
       const tid = nuevoId();
       trabajos.set(String(tid), { pasos: 0, cursoId: String(c.id) });
       return { curso_id: c.id, trabajo_id: tid };
+    },
+    async importarCurso(entrada) {
+      const c = cursoImportado(entrada);
+      cursos.set(String(c.id), c);
+      creados[String(c.id)] = new Date(ahora()).toISOString();
+      return { curso_id: c.id };
     },
     async trabajo(id) {
       const t = trabajos.get(String(id)) ?? { pasos: ESTADOS_TRABAJO.length };
@@ -372,7 +618,7 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
           const niveles: T.NodoCamino[] = [];
           s.niveles.forEach((n) => {
             let est: T.EstadoNodo = "bloqueado";
-            if (completados.has(String(n.id))) est = "completado";
+            if (perfilMaxeado || completados.has(String(n.id))) est = "completado";
             else if (!actualPuesto) {
               est = "actual";
               actualPuesto = true;
@@ -384,7 +630,7 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
           });
           // Nivel final de la sección (mejora 8): bloqueado hasta completar todos sus niveles. El mock no
           // tiene servidor del jefe, así que lleva el id "demo": /final/demo juega con `nivel-final/demo.ts`.
-          const hecha = s.niveles.length > 0 && s.niveles.every((n) => completados.has(String(n.id)));
+          const hecha = perfilMaxeado || (s.niveles.length > 0 && s.niveles.every((n) => completados.has(String(n.id))));
           niveles.push({ id: "demo", titulo: `Nivel final: ${s.titulo}`, estado: hecha ? "disponible" : "bloqueado", tipo: "final" });
           return { id: s.id, titulo: s.titulo, niveles };
         }),

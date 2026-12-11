@@ -258,6 +258,27 @@ input[type="range"] { accent-color: var(--c-moneda); height: 32px; }
 textarea { min-height: 96px; resize: vertical; }
 .jg-abierta textarea { min-height: 150px; font-family: inherit; }
 .jg-adjunta { margin: 10px 0; }
+.jg-respuesta-panel {
+  padding: 12px; color: var(--texto-osc); background: #fff;
+  border: 4px solid var(--c-borde); box-shadow: inset 0 0 0 2px #D8CCA8;
+}
+.jg-respuesta-panel input[type="text"], .jg-respuesta-panel textarea {
+  display: block; color: #171717; background: #fff;
+  border: 4px solid var(--c-borde); box-shadow: inset 0 0 0 2px #e5e5e5;
+}
+.jg-respuesta-panel input[type="text"] { min-height: 56px; }
+.jg-respuesta-panel textarea { min-height: 150px; }
+.jg-respuesta-panel .ayuda-campo { color: var(--texto-osc); }
+.jg-respuesta-fila { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.jg-respuesta-fila > input, .jg-respuesta-fila > textarea { width: 100%; min-width: 0; }
+.jg-acciones-respuesta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; width: 100%; }
+.jg-acciones-respuesta .jg-responder { width: 100%; min-width: 0; }
+.jg-acciones-respuesta .jg-adjunta { display: block; min-width: 0; margin: 0; }
+.jg-acciones-respuesta .jg-foto-vacio {
+  display: inline-flex; align-items: center; justify-content: center; flex-direction: row;
+  width: 100%; min-width: 0; min-height: 52px; height: 100%; gap: 6px;
+  padding: 8px; background: var(--c-piedra); border-style: solid;
+}
 .jg-foto-vacio {
   display: grid; place-items: center; gap: 6px; width: min(100%, 220px); min-height: 92px;
   padding: 10px; color: var(--texto-osc); background: repeating-linear-gradient(45deg, #E9DFC3 0 8px, #F2E9D1 8px 16px);

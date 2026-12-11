@@ -1,7 +1,7 @@
 /* Pixtart — pantalla de juego (agente juego-ui). Todo prefijado jg-. Colores de styles.css (--c-*, roles). */
 
-.jg-nivel { position: relative; }
-.jg-particulas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+.jg-nivel { position: relative; isolation: isolate; }
+.jg-particulas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: -1; }
 .jg-cargando { font-family: var(--fuente-pixel); font-size: 11px; text-align: center; padding: 48px 0; }
 .jg-aviso { margin: 0 0 10px; }
 
@@ -91,7 +91,12 @@
   linear-gradient(var(--c-fondo) 0 55%, var(--c-fondo2) 55% 72%, #2C5E2E 72% 86%, #1E3A1F 86%); }
 :where(.jg-escena[data-bioma="cueva"]) { background: linear-gradient(#2B2F55 0 20%, var(--c-piedra3) 20% 72%, var(--c-piedra) 72% 86%, #4A4A55 86%); }
 :where(.jg-escena) .escena-contenido { position: relative; }
-.jg-escena { margin: 0 0 10px; }
+/* El fondo fijo de Escena usa z-index: 0; los controles del juego deben quedar encima. */
+.jg-escena { position: relative; z-index: 0; margin: 0 0 10px; }
+.jg-nivel > .jg-hud { position: relative; z-index: 2; }
+.jg-nivel > .jg-mascota-panel, .jg-nivel > .jg-zona, .jg-nivel > .jg-feedback, .jg-nivel > .jg-aviso {
+  position: relative; z-index: 1;
+}
 .jg-escenario { position: relative; z-index: 1; padding: 10px 10px 0; display: flex; flex-direction: column; min-height: 300px; }
 
 .jg-globo {

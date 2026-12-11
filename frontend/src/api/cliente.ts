@@ -17,6 +17,8 @@ export interface Api {
 
   /** 1 a 10 PDFs; se envían con el campo multipart `pdf` repetido. */
   crearCurso(pdfs: File[], config: T.ConfigCurso): Promise<T.CursoCreado>;
+  /** Importa el JSON de un curso generado externamente; no usa una API key de LLM. */
+  importarCurso(curso: unknown): Promise<{ curso_id: Id }>;
   trabajo(id: Id): Promise<T.Trabajo>;
   listarCursos(): Promise<T.CursoResumen[]>;
   curso(id: Id): Promise<T.Curso>;
@@ -108,6 +110,7 @@ export const apiHttp: Api = {
     fd.append("config", JSON.stringify(config));
     return pedir("POST", "/cursos", fd);
   },
+  importarCurso: (curso) => pedir("POST", "/cursos/importar", curso),
   trabajo: (id) => pedir("GET", `/trabajos/${id}`),
   listarCursos: () => pedir("GET", "/cursos"),
   curso: (id) => pedir("GET", `/cursos/${id}`),

@@ -24,6 +24,7 @@ que lanza `LimiteExcedido` si se pasa del tope.
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
 | POST | /cursos | multipart: `pdf` repetido 1–10 veces + `config` (JSON, ver abajo); límites abajo | 202 `{curso_id, trabajo_id}`; 422 (ver «Varios PDFs») |
+| POST | /cursos/importar | JSON: `{titulo, tema?, secciones:[{titulo, niveles:[{titulo, es_calentamiento?, preguntas:[PreguntaImportada]}]}]}` | 201 `{curso_id}`; crea borrador validado, sin llamar al LLM |
 | GET | /trabajos/{id} | — | `{id, estado, progreso: 0-100, mensaje, error?}`; estado ∈ `subiendo, leyendo, ocr, analizando, generando, validando, listo, error` |
 | GET | /cursos | — | `[{id, titulo, estado: "borrador"\|"publicado", tema, creado}]` |
 | GET | /cursos/{id} | — | `Curso` completo (abajo) |
@@ -67,6 +68,9 @@ de ese PDF; se omiten si no se conocen. `fuente_documento` también es editable 
 Respuesta por tipo: MC → índice (int); VF → bool; fill_* → `[str]` aceptadas; numeric → number (+ `tolerancia`);
 ordering → `[int]` en orden correcto; open/math_problem/proof → texto de referencia (no se corrige solo;
 el jugador se autoevalúa con la explicación, o pide feedback con IA).
+`PreguntaImportada` usa esos campos de autoría (sin `id`, `valida` ni `problemas`); `tiempo_s` es opcional y
+se calcula si se omite. La importación no requiere ni consulta una API key. El curso queda en borrador y se
+debe revisar y publicar como cualquier otro curso.
 
 ## Juego (juego-api)
 | Método | Ruta | Entrada | Salida |
@@ -75,7 +79,7 @@ el jugador se autoevalúa con la explicación, o pide feedback con IA).
 | GET | /juego/cursos/{id}/camino | — | `{secciones: [{id, titulo, niveles: [{id, titulo, estado: "bloqueado"\|"disponible"\|"actual"\|"completado", tipo: "calentamiento"\|"leccion"\|"cofre"}]}]}` |
 | POST | /juego/niveles/{id}/iniciar | — | `{intento_id, preguntas: [PreguntaJugable]}` (sin respuesta correcta) |
 | POST | /juego/intentos/{id}/responder | `{pregunta_id, respuesta, tiempo_ms}` | `{correcta, respuesta_correcta, explicacion, vidas, mascota: EstadoMascota, xp_ganada}` |
-| POST | /juego/intentos/{id}/revisar | multipart: `pregunta_id`, `respuesta`, `imagen` | `{retroalimentacion}` (requiere API key BYOK; foto JPG/PNG/WebP ≤ 5 MB en `open`, `fill_code`, `numeric`, `math_problem` y `proof`) |
+| POST | /juego/intentos/{id}/revisar | multipart: `pregunta_id`, `respuesta`, `imagen` | `{retroalimentacion}` (requiere API key BYOK; foto JPG/PNG/WebP ≤ 5 MB en todos los tipos salvo `multiple_choice` y `true_false`) |
 | POST | /juego/intentos/{id}/ayuda | `{pregunta_id}` | `{tipo_ayuda, datos}` (p. ej. `{"eliminar_opcion": 2}`); 409 si no hay ayuda disponible |
 | POST | /juego/intentos/{id}/terminar | — | `{xp_ganada, monedas, drop?: Item, cofre?: Cofre, perfecto: bool, vidas}` |
 | POST | /juego/cofres/{id}/abrir | — | `{items: [Item], monedas}` |

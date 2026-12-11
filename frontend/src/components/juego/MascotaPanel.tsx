@@ -38,6 +38,24 @@ export function BarraMascota({ mascota }: { mascota: EstadoMascota }) {
   );
 }
 
+function BotonAyuda({ nombre, restantes, disponible, title, onAyuda }: {
+  nombre: string;
+  restantes: number;
+  disponible: boolean;
+  title: string;
+  onAyuda?: () => void;
+}) {
+  if (!onAyuda) return null;
+  return (
+    <button type="button" className="jg-boton-ayuda" onClick={onAyuda} disabled={!disponible}
+      aria-keyshortcuts="H" aria-label={`Ayuda de ${nombre} (${restantes} restantes)`} title={title}>
+      <span className="jg-pata" aria-hidden="true" /> Ayuda
+      <span className="jg-insignia" aria-hidden="true">{restantes}</span>
+      <kbd aria-hidden="true">H</kbd>
+    </button>
+  );
+}
+
 export function MascotaPanel({ mascota, onAyuda, ayudaPosible, onRevive, aviso }: Props) {
   const reviveMs = mascota && !mascota.viva && mascota.revive_en ? Date.parse(mascota.revive_en) : null;
   const [restante, setRestante] = useState(() => (reviveMs ? Math.max(0, reviveMs - Date.now()) : 0));
@@ -58,7 +76,15 @@ export function MascotaPanel({ mascota, onAyuda, ayudaPosible, onRevive, aviso }
     return () => clearInterval(id);
   }, [reviveMs]);
 
-  if (!mascota) return <div className="jg-mascota-panel"><span>Sin mascota equipada: juegas en solitario.</span></div>;
+  if (!mascota) {
+    return (
+      <div className="jg-mascota-panel" data-testid="mascota">
+        <span>Sin mascota equipada: juegas en solitario.</span>
+        <BotonAyuda nombre="mascota" restantes={0} disponible={false}
+          title="Equipa una mascota para pedir ayuda." onAyuda={onAyuda} />
+      </div>
+    );
+  }
   const nombre = nombreMascota(mascota.especie);
 
   if (!mascota.viva) {
@@ -71,12 +97,19 @@ export function MascotaPanel({ mascota, onAyuda, ayudaPosible, onRevive, aviso }
         <div className="jg-mp-reloj" role="timer" aria-label={`Revive en ${formatoTiempo(restante / 1000)}`}>
           Revive en <strong>{formatoTiempo(restante / 1000)}</strong>
         </div>
+        <BotonAyuda nombre={nombre} restantes={mascota.ayudas_restantes_nivel} disponible={false}
+          title="Tu mascota está descansando." onAyuda={onAyuda} />
       </div>
     );
   }
 
   const quedan = mascota.ayudas_restantes_nivel;
   const puede = quedan > 0 && ayudaPosible;
+  const ayudaTitulo = quedan <= 0
+    ? "No quedan ayudas en este nivel."
+    : !ayudaPosible
+      ? "La ayuda no está disponible en esta pregunta o mientras se responde."
+      : "Tecla H";
   return (
     <div className={`jg-mascota-panel ${mascota.hambrienta ? "jg-mp-hambre" : ""}`} data-testid="mascota">
       <div>
@@ -87,15 +120,8 @@ export function MascotaPanel({ mascota, onAyuda, ayudaPosible, onRevive, aviso }
         <BarraMascota mascota={mascota} />
         {aviso && <div className="jg-mp-aviso" role="status">{aviso}</div>}
       </div>
-      {onAyuda && (
-        <button type="button" className="jg-boton-ayuda" onClick={onAyuda} disabled={!puede} aria-keyshortcuts="H"
-          aria-label={`Ayuda de ${nombre} (${quedan} restantes)`}
-          title={!ayudaPosible ? "Tu mascota no puede ayudar en este tipo de pregunta" : "Tecla H"}>
-          <span className="jg-pata" aria-hidden="true" /> Ayuda
-          <span className="jg-insignia" aria-hidden="true">{quedan}</span>
-          <kbd aria-hidden="true">H</kbd>
-        </button>
-      )}
+      <BotonAyuda nombre={nombre} restantes={quedan} disponible={puede}
+        title={ayudaTitulo} onAyuda={onAyuda} />
     </div>
   );
 }

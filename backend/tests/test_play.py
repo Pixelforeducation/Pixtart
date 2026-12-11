@@ -304,18 +304,39 @@ def _pregunta_de(datos, i):
 
 @pytest.mark.parametrize(
     "tipo",
-    [T.OPEN, T.FILL_CODE, T.NUMERIC, T.MATH_PROBLEM, T.PROOF],
+    [
+        T.OPEN,
+        T.FILL_CODE,
+        T.FILL_TEXT,
+        T.NUMERIC,
+        T.ORDERING,
+        T.MATH_PROBLEM,
+        T.PROOF,
+    ],
 )
 def test_revisar_permite_foto_en_tipos_con_imagen(entorno, monkeypatch, tipo):
     e = entorno
     curso = e.fuente.cursos["C1"]
+    respuesta = (
+        42.0
+        if tipo is T.NUMERIC
+        else ("print(42)",)
+        if tipo is T.FILL_CODE
+        else ("42",)
+        if tipo is T.FILL_TEXT
+        else (0, 1, 2)
+        if tipo is T.ORDERING
+        else "42"
+    )
+    opciones = ("Paso 1", "Paso 2", "Paso 3") if tipo is T.ORDERING else None
     curso.preguntas["C1L1"] = [
         PreguntaFuente(
             Pregunta(
                 f"C1L1-{i}",
                 tipo,
                 "Resuelve el ejercicio.",
-                42.0 if tipo is T.NUMERIC else ("print(42)",) if tipo is T.FILL_CODE else "42",
+                respuesta,
+                opciones=opciones,
                 tolerancia=0.1 if tipo is T.NUMERIC else None,
             ),
             "Explicación",
@@ -343,14 +364,28 @@ def test_revisar_permite_foto_en_tipos_con_imagen(entorno, monkeypatch, tipo):
     assert usos == [70]
 
 
-def test_revisar_rechaza_foto_en_fill_text(entorno, monkeypatch):
+@pytest.mark.parametrize(
+    ("tipo", "respuesta", "opciones"),
+    [
+        (T.MULTIPLE_CHOICE, 1, ("A", "B", "C")),
+        (T.TRUE_FALSE, True, ("Verdadero", "Falso")),
+    ],
+)
+def test_revisar_rechaza_foto_en_preguntas_de_seleccion(entorno, tipo, respuesta, opciones):
     e = entorno
-    monkeypatch.setattr(keys, "obtener_key_descifrada", lambda db, uid: "sk-falsa")
-    monkeypatch.setattr(keys, "verificar_limite", lambda db, uid, ahora=None: None)
+    curso = e.fuente.cursos["C1"]
+    curso.preguntas["C1L1"] = [
+        PreguntaFuente(
+            Pregunta(f"C1L1-{i}", tipo, "Elige la respuesta.", respuesta, opciones),
+            "Explicación",
+            TIEMPO_S,
+        )
+        for i in range(10)
+    ]
     datos = _iniciar(e, "C1L1")
     r = e.client.post(
         f"/api/juego/intentos/{datos['intento_id']}/revisar",
-        data={"pregunta_id": _pregunta_de(datos, 4), "respuesta": "París"},
+        data={"pregunta_id": _pregunta_de(datos, 0), "respuesta": "A"},
         files={"imagen": ("respuesta.png", b"\x89PNG\r\n\x1a\n", "image/png")},
         headers=e.h1,
     )

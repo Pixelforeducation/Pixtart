@@ -88,9 +88,9 @@ export function FotoRespuesta({ id, respuesta, bloqueada, onRevisar }: {
   return (
     <div className="jg-adjunta">
       <button type="button" className="jg-foto-vacio" disabled={bloqueada}
-        onClick={() => setAbierto(true)} aria-label={adjunta ? "Cambiar foto adjunta" : "Agregar foto"}>
+        onClick={() => setAbierto(true)} aria-label={adjunta ? "Cambiar foto adjunta" : "Subir foto"}>
         {adjunta && url ? <img src={url} alt="" /> : <IconoFoto />}
-        <span>{adjunta ? "Cambiar foto" : "Agregar foto"}</span>
+        <span>{adjunta ? "Cambiar foto" : "Subir foto"}</span>
       </button>
       {retroalimentacion && (
         <div className="jg-revision-ia" role="status">

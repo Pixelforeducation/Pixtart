@@ -21,7 +21,9 @@ MAX_CHARS_REVISION = 3000
 TIPOS_CON_IMAGEN = {
     TipoPregunta.OPEN,
     TipoPregunta.FILL_CODE,
+    TipoPregunta.FILL_TEXT,
     TipoPregunta.NUMERIC,
+    TipoPregunta.ORDERING,
     TipoPregunta.MATH_PROBLEM,
     TipoPregunta.PROOF,
 }

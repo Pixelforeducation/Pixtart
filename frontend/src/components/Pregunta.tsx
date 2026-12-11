@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { Ayuda, PreguntaJugable, RespuestaPregunta, ResultadoRespuesta, TipoPregunta } from "../api";
+import { TIPOS_PREGUNTA, type Ayuda, type PreguntaJugable, type RespuestaPregunta, type ResultadoRespuesta, type TipoPregunta } from "../api";
 import { FotoRespuesta } from "./FotoRespuesta";
 
 export const ABIERTAS: TipoPregunta[] = ["open", "math_problem", "proof"];
@@ -38,30 +38,41 @@ export function PreguntaVista({ pregunta, ayudas = [], resultado = null, onRespo
   const bloqueada = !!resultado || enviando;
   const titulo = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (mostrarEnunciado) titulo.current?.focus(); }, [pregunta.id, mostrarEnunciado]);
+  const opcionesInvalidas =
+    (pregunta.tipo === "multiple_choice" && !pregunta.opciones?.length) ||
+    (pregunta.tipo === "ordering" && (pregunta.opciones?.length ?? 0) < 2);
+  const tipoDesconocido = !(TIPOS_PREGUNTA as readonly string[]).includes(pregunta.tipo);
 
   return (
     <section aria-labelledby={`enun-${pregunta.id}`} className="jg-pregunta">
       <h2 className="sr-only">Pregunta</h2>
       {mostrarEnunciado && <p id={`enun-${pregunta.id}`} className="enunciado" ref={titulo} tabIndex={-1}>{pregunta.enunciado}</p>}
       {ay.pista && <p className="aviso jg-pista" role="status">Pista de tu mascota: {ay.pista}</p>}
-      {pregunta.tipo === "multiple_choice" && (
+      {tipoDesconocido ? (
+        <p className="error" role="alert">No se puede mostrar esta pregunta porque su tipo no es compatible.</p>
+      ) : opcionesInvalidas ? (
+        <p className="error" role="alert">
+          No se puede mostrar esta pregunta porque le faltan opciones. Regresa al curso y revisa la pregunta.
+        </p>
+      ) : pregunta.tipo === "multiple_choice" && (
         <Opciones opciones={pregunta.opciones ?? []} eliminadas={ay.eliminadas} bloqueada={bloqueada}
           correcta={resultado ? (resultado.respuesta_correcta as number) : null} onResponder={(i) => onResponder(i)} />
       )}
-      {pregunta.tipo === "true_false" && (
+      {!tipoDesconocido && !opcionesInvalidas && pregunta.tipo === "true_false" && (
         <Opciones opciones={["Verdadero", "Falso"]} eliminadas={ay.eliminadas} bloqueada={bloqueada} vf
           correcta={resultado ? (resultado.respuesta_correcta ? 0 : 1) : null} onResponder={(i) => onResponder(i === 0)} />
       )}
-      {(pregunta.tipo === "fill_text" || pregunta.tipo === "fill_code") && (
+      {!tipoDesconocido && !opcionesInvalidas && (pregunta.tipo === "fill_text" || pregunta.tipo === "fill_code") && (
         <Completar codigo={pregunta.tipo === "fill_code"} revelar={ay.revelar} bloqueada={bloqueada}
           onResponder={onResponder} onRevisar={onRevisar} />
       )}
-      {pregunta.tipo === "numeric" && <Numerica intervalo={ay.intervalo} bloqueada={bloqueada}
+      {!tipoDesconocido && !opcionesInvalidas && pregunta.tipo === "numeric" && <Numerica intervalo={ay.intervalo} bloqueada={bloqueada}
         onResponder={onResponder} onRevisar={onRevisar} />}
-      {pregunta.tipo === "ordering" && (
-        <Ordenar opciones={pregunta.opciones ?? []} fijos={ay.fijos} bloqueada={bloqueada} semilla={String(pregunta.id)} onResponder={onResponder} />
+      {!tipoDesconocido && !opcionesInvalidas && pregunta.tipo === "ordering" && (
+        <Ordenar id={String(pregunta.id)} opciones={pregunta.opciones ?? []} fijos={ay.fijos} bloqueada={bloqueada}
+          semilla={String(pregunta.id)} onResponder={onResponder} onRevisar={onRevisar} />
       )}
-      {ABIERTAS.includes(pregunta.tipo) && (
+      {!tipoDesconocido && !opcionesInvalidas && ABIERTAS.includes(pregunta.tipo) && (
         <Abierta id={String(pregunta.id)} explicacion={pregunta.explicacion ?? null} bloqueada={bloqueada}
           onResponder={onResponder} onRevisar={onRevisar} />
       )}
@@ -149,13 +160,17 @@ function Completar({ codigo, revelar, bloqueada, onResponder, onRevisar }: {
 }) {
   const [v, setV] = useState("");
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) onResponder(v.trim()); }}>
+    <form className="jg-respuesta-panel" onSubmit={(e) => { e.preventDefault(); if (!bloqueada && v.trim()) onResponder(v.trim()); }}>
       <label htmlFor="resp-completar">Tu respuesta</label>
-      <input id="resp-completar" type="text" value={v} onChange={(e) => setV(e.target.value)} disabled={bloqueada}
-        autoComplete="off" spellCheck={!codigo} style={codigo ? { fontFamily: "ui-monospace, monospace" } : undefined} />
+      <div className="jg-respuesta-fila">
+        <input id="resp-completar" type="text" value={v} onChange={(e) => setV(e.target.value)} disabled={bloqueada}
+          autoComplete="off" spellCheck={!codigo} style={codigo ? { fontFamily: "ui-monospace, monospace" } : undefined} />
+        <div className="jg-acciones-respuesta">
+          <button className="boton jg-responder" disabled={bloqueada || !v.trim()}>Enviar respuesta</button>
+          <FotoRespuesta id={codigo ? "foto-codigo" : "foto-texto"} respuesta={v} bloqueada={bloqueada} onRevisar={onRevisar} />
+        </div>
+      </div>
       {revelar && <p className="ayuda-campo" role="status">Ayuda: empieza por «{revelar}»</p>}
-      {codigo && <FotoRespuesta id="foto-codigo" respuesta={v} bloqueada={bloqueada} onRevisar={onRevisar} />}
-      {!bloqueada && <p className="jg-acciones"><button className="boton jg-responder" disabled={!v.trim()}>Responder</button></p>}
     </form>
   );
 }
@@ -170,12 +185,16 @@ function Numerica({ intervalo, bloqueada, onResponder, onRevisar }: {
   const n = Number(v.replace(",", "."));
   const okNum = v.trim() !== "" && Number.isFinite(n);
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (okNum) onResponder(n); }}>
+    <form className="jg-respuesta-panel" onSubmit={(e) => { e.preventDefault(); if (!bloqueada && okNum) onResponder(n); }}>
       <label htmlFor="resp-num">Tu respuesta (número)</label>
-      <input id="resp-num" type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} disabled={bloqueada} autoComplete="off" />
+      <div className="jg-respuesta-fila">
+        <input id="resp-num" type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} disabled={bloqueada} autoComplete="off" />
+        <div className="jg-acciones-respuesta">
+          <button className="boton jg-responder" disabled={bloqueada || !okNum}>Enviar respuesta</button>
+          <FotoRespuesta id="foto-numerica" respuesta={v} bloqueada={bloqueada} onRevisar={onRevisar} />
+        </div>
+      </div>
       {intervalo && <p className="ayuda-campo" role="status">Ayuda: está entre {intervalo[0]} y {intervalo[1]}</p>}
-      <FotoRespuesta id="foto-numerica" respuesta={v} bloqueada={bloqueada} onRevisar={onRevisar} />
-      {!bloqueada && <p className="jg-acciones"><button className="boton jg-responder" disabled={!okNum}>Responder</button></p>}
     </form>
   );
 }
@@ -193,8 +212,14 @@ function barajar(n: number, semilla: string): number[] {
   return a;
 }
 
-export function Ordenar({ opciones, fijos, bloqueada, semilla, onResponder }: {
-  opciones: string[]; fijos: { posicion: number; indice: number }[]; bloqueada: boolean; semilla: string; onResponder: (r: number[]) => void;
+export function Ordenar({ id, opciones, fijos, bloqueada, semilla, onResponder, onRevisar }: {
+  id: string;
+  opciones: string[];
+  fijos: { posicion: number; indice: number }[];
+  bloqueada: boolean;
+  semilla: string;
+  onResponder: (r: number[]) => void;
+  onRevisar?: (respuesta: string, imagen: File) => Promise<string>;
 }) {
   const [orden, setOrden] = useState(() => barajar(opciones.length, semilla));
   const [arrastrando, setArrastrando] = useState<number | null>(null);
@@ -227,7 +252,7 @@ export function Ordenar({ opciones, fijos, bloqueada, semilla, onResponder }: {
   };
 
   return (
-    <>
+    <div className="jg-respuesta-panel jg-ordenar-panel">
       <p className="ayuda-campo" id="ordenar-instr">Arrastra los pasos o usa los botones ▲▼ (también Alt + flechas) para ordenarlos.</p>
       <ol className="orden-lista" aria-describedby="ordenar-instr">
         {orden.map((idx, i) => (
@@ -245,8 +270,12 @@ export function Ordenar({ opciones, fijos, bloqueada, semilla, onResponder }: {
         ))}
       </ol>
       <p className="sr-only" aria-live="polite">{anuncio}</p>
-      {!bloqueada && <p className="jg-acciones"><button type="button" className="boton jg-responder" onClick={() => onResponder(orden)}>Responder</button></p>}
-    </>
+      <div className="jg-acciones-respuesta">
+        <button type="button" className="boton jg-responder" disabled={bloqueada} onClick={() => onResponder(orden)}>Enviar respuesta</button>
+        <FotoRespuesta id={`foto-orden-${id}`} respuesta={orden.map((idx, i) => `${i + 1}. ${opciones[idx]}`).join("\n")}
+          bloqueada={bloqueada} onRevisar={onRevisar} />
+      </div>
+    </div>
   );
 }
 
@@ -262,17 +291,23 @@ function Abierta({ id, explicacion, bloqueada, onResponder, onRevisar }: {
 
 
   return (
-    <div className="jg-abierta">
-      <label htmlFor="resp-abierta">Escribe tu respuesta o procedimiento</label>
-      <textarea id="resp-abierta" value={texto} onChange={(e) => setTexto(e.target.value)}
-        disabled={visto || bloqueada} rows={6}
-        maxLength={12000}
-        placeholder="Escribe aquí tu respuesta..." />
-      <FotoRespuesta id={`foto-abierta-${id}`} respuesta={texto} bloqueada={bloqueada || visto}
-        onRevisar={onRevisar} />
+    <div className="jg-abierta jg-respuesta-panel">
+      <form onSubmit={(e) => { e.preventDefault(); if (!bloqueada && !visto && texto.trim()) setVisto(true); }}>
+        <label htmlFor="resp-abierta">Escribe tu respuesta o procedimiento</label>
+        <div className="jg-respuesta-fila">
+          <textarea id="resp-abierta" value={texto} onChange={(e) => setTexto(e.target.value)}
+            disabled={visto || bloqueada} rows={6}
+            maxLength={12000}
+            placeholder="Escribe aquí tu respuesta..." />
+          <div className="jg-acciones-respuesta">
+            <button type="submit" className="boton jg-responder" disabled={bloqueada || visto || !texto.trim()}>Enviar respuesta</button>
+            <FotoRespuesta id={`foto-abierta-${id}`} respuesta={texto} bloqueada={bloqueada || visto}
+              onRevisar={onRevisar} />
+          </div>
+        </div>
+      </form>
       {!visto ? (
-        <p style={{ marginTop: 12 }}><button type="button" className="boton" disabled={bloqueada}
-          onClick={() => setVisto(true)}>Ver explicación</button></p>
+        <p className="ayuda-campo">Al enviar, compara tu respuesta con la explicación para autoevaluarte.</p>
       ) : (
         <div className="panel oscuro" style={{ marginTop: 12 }}>
           <h3>Explicación</h3>

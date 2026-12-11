@@ -71,7 +71,7 @@ describe("NivelFinal (demo, sin canvas)", () => {
     await responderMC(u, /Falso/);
     await responderMC(u, /^color$/);
     await u.type(await screen.findByLabelText("Tu respuesta"), "{{3}");
-    await u.click(screen.getByRole("button", { name: "Responder" }));
+    await u.click(screen.getByRole("button", { name: "Enviar respuesta" }));
     await u.click(await screen.findByRole("button", { name: "Continuar" }));
     expect(await screen.findByText("¡Meta alcanzada!")).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Reclamar recompensa" }));

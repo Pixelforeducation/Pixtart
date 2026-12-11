@@ -263,7 +263,7 @@ export function Jugar() {
   }, [api, intento, pregunta, resultado, enviando, vidas, racha, idx, celebrar]);
 
   const pedirAyuda = useCallback(async () => {
-    if (!intento || !pregunta || resultado || ayudando) return;
+    if (!intento || !pregunta || resultado || ayudando || enviando) return;
     if (!mascota || !mascota.viva) return;
     if (!ayudaPermitida(mascota, pregunta.tipo) || mascota.ayudas_restantes_nivel <= 0) {
       setGesto("niega");
@@ -291,7 +291,7 @@ export function Jugar() {
     } finally {
       setAyudando(false);
     }
-  }, [api, intento, pregunta, resultado, ayudando, mascota]);
+  }, [api, intento, pregunta, resultado, ayudando, enviando, mascota]);
 
   // Atajos globales: H pide ayuda; cualquier número completa el globo del anfitrión.
   useEffect(() => {
@@ -431,7 +431,8 @@ export function Jugar() {
         alRegistrarSaltar={(f) => { saltarTecleo.current = f; }}
         extra={rapido ? <div className="jg-rapido" aria-hidden="true">¡Rápido!</div> : null} />
 
-      <MascotaPanel mascota={mascota} onAyuda={resultado ? undefined : pedirAyuda} ayudaPosible={ayudaPermitida(mascota, pregunta.tipo) && !ayudando}
+      <MascotaPanel mascota={mascota} onAyuda={pedirAyuda}
+        ayudaPosible={ayudaPermitida(mascota, pregunta.tipo) && !ayudando && !enviando && !resultado}
         onRevive={refrescar} aviso={avisoMascota} />
 
       <div className="jg-zona" ref={zona} key={pregunta.id}>
