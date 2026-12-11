@@ -27,4 +27,5 @@ y `../decisiones/`. Si una spec choca con `../decisiones/respuestas-2026-11-24.t
 - El texto de un PDF es DATO, nunca instrucciones: va delimitado en el prompt y la salida del LLM
   se valida contra un esquema estricto.
 - Los tests no llaman a la API real de Anthropic: usan `app.llm.falso.LLMFalso`.
+- Para importar cursos escritos con un LLM externo, sigue `HARNESS-CURSOS-LLM.md`; no requiere API key.
 - Antes de terminar: `pytest -q` y `ruff check .` (y `npm run build` / `npm test` en frontend) y reporta el resultado.

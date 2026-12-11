@@ -9,4 +9,6 @@ const opcionesDemo = () =>
   typeof location !== "undefined" && /[?&]demo=avance\b/.test(location.search) ? { completados: ["100", "101"] } : {};
 
 /** API activa: el mock si VITE_MOCK=1, si no la HTTP real. */
-export const apiPorDefecto: Api = import.meta.env.VITE_MOCK === "1" ? crearMock(opcionesDemo()) : apiHttp;
+export const apiPorDefecto: Api = import.meta.env.VITE_MOCK === "1"
+  ? crearMock({ ...opcionesDemo(), perfilMaxeado: import.meta.env.VITE_MOCK_MAXEADA === "1" })
+  : apiHttp;

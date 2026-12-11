@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { aConfig, CrearCurso, validarCurso, type FormCurso } from "../pages/CrearCurso";
+import { aConfig, CrearCurso, PLANTILLAS_CURSO, validarCurso, type FormCurso } from "../pages/CrearCurso";
 import { crearMock } from "../api/mock";
 import { agregarPdfs, MAX_PDF } from "../lib/pdfs";
 import { renderCon } from "./utils";
@@ -51,10 +51,68 @@ describe("validarCurso / aConfig", () => {
 });
 
 describe("CrearCurso", () => {
+  it("prepara instrucciones y tipos desde cada plantilla", async () => {
+    renderCon(<CrearCurso />, { ruta: "/crear", patron: "/crear" });
+    const u = userEvent.setup();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Crear curso" })).toBeEnabled());
+
+    await u.click(screen.getByRole("button", { name: "Usar Probabilidad" }));
+    expect(screen.getByLabelText("Título (opcional)")).toHaveValue("Probabilidad");
+    expect(screen.getByLabelText("Numérica")).toBeChecked();
+    expect(screen.getByLabelText("Abierta (incluye problemas matemáticos y demostraciones)")).toBeChecked();
+    expect(screen.getByLabelText("Completar texto")).toBeChecked();
+    expect(screen.getByLabelText("Instrucciones para la IA (opcional)")).toHaveValue(PLANTILLAS_CURSO[0].instrucciones);
+
+    await u.click(screen.getByRole("button", { name: "Usar Sistemas Operativos" }));
+    expect(screen.getByLabelText("Numérica")).not.toBeChecked();
+    expect(screen.getByLabelText("Abierta (incluye problemas matemáticos y demostraciones)")).not.toBeChecked();
+    expect(screen.getByLabelText("Completar código")).toBeChecked();
+  });
+
   it("sin key muestra aviso con enlace a Ajustes y deshabilita crear", async () => {
     renderCon(<CrearCurso />, { op: { conKey: false } });
     expect(await screen.findByRole("link", { name: /Ajustes/ })).toHaveAttribute("href", "/ajustes");
     expect(screen.getByRole("button", { name: "Crear curso" })).toBeDisabled();
+  });
+
+  it("importa JSON de un curso generado externamente sin requerir una key", async () => {
+    const api = crearMock({ conKey: false });
+    const spy = vi.spyOn(api, "importarCurso").mockResolvedValue({ curso_id: "curso-42" });
+    renderCon(<CrearCurso />, { api, ruta: "/crear", patron: "/crear" });
+    const archivo = new File([
+      JSON.stringify({ titulo: "Curso generado", tema: "pruebas", secciones: [] }),
+    ], "curso.json", { type: "application/json" });
+    await userEvent.upload(screen.getByLabelText("Archivo JSON del curso"), archivo);
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({
+      titulo: "Curso generado",
+      tema: "pruebas",
+      secciones: [],
+    }));
+    expect(await screen.findByText("otra ruta")).toBeInTheDocument();
+  });
+
+  it("permite importar y publicar un curso válido en el mock sin key", async () => {
+    const api = crearMock({ conKey: false, perfilMaxeado: true });
+    const { curso_id } = await api.importarCurso({
+      titulo: "Curso externo",
+      tema: "pruebas",
+      secciones: [{
+        titulo: "Sección",
+        niveles: [{
+          titulo: "Nivel",
+          preguntas: [{
+            tipo: "true_false",
+            enunciado: "La respuesta puede ser verdadera.",
+            respuesta: true,
+            explicacion: "Es una pregunta de prueba.",
+          }],
+        }],
+      }],
+    });
+    const curso = await api.curso(curso_id);
+    expect(curso.estado).toBe("borrador");
+    expect(curso.secciones[0].niveles[0].preguntas[0].valida).toBe(true);
+    await expect(api.publicar(curso_id)).resolves.toMatchObject({ estado: "publicado" });
   });
 
   it("pide elegir repaso y envía la config completa", async () => {

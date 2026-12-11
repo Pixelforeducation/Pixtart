@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { TIPOS_PREGUNTA, type ConfigCurso, type Repaso, type TipoPregunta, type Trabajo } from "../api";
 import { useApi } from "../contexto";
@@ -9,6 +9,17 @@ import { agregarPdfs, MAX_ARCHIVOS, problemaLista, tamanoLegible } from "../lib/
 export { MAX_PDF } from "../lib/pdfs";
 const TIPOS_CURSO = TIPOS_PREGUNTA.filter((t) => t !== "math_problem" && t !== "proof");
 const MIN_POR_DEFECTO: Partial<Record<TipoPregunta, number>> = { open: 15 };
+
+function leerArchivo(archivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = () => typeof lector.result === "string"
+      ? resolve(lector.result)
+      : reject(new Error("No se pudo leer el archivo JSON."));
+    lector.onerror = () => reject(new Error("No se pudo leer el archivo JSON."));
+    lector.readAsText(archivo);
+  });
+}
 
 export interface FormCurso {
   titulo: string;
@@ -38,6 +49,24 @@ export function validarCurso(pdfs: File[], f: FormCurso): Record<string, string>
 
 /** Tipos marcados al abrir el formulario: una mezcla variada (antes solo opción múltiple y V/F). */
 export const TIPOS_POR_DEFECTO: TipoPregunta[] = ["multiple_choice", "true_false", "fill_text", "ordering"];
+
+export const PLANTILLAS_CURSO = [
+  {
+    titulo: "Probabilidad",
+    tipos: ["numeric", "open", "fill_text"] as TipoPregunta[],
+    instrucciones: "Evita los ejercicios de convergencia y desigualdades. Prioriza los atajos y propiedades útiles para resolver los ejercicios de las listas adjuntas.",
+  },
+  {
+    titulo: "Fuentes",
+    tipos: ["multiple_choice", "true_false", "fill_text", "fill_code", "ordering"] as TipoPregunta[],
+    instrucciones: "Usa los PDFs de contenido adjuntos. Organiza los temas siguiendo las divisiones que aparezcan en esos documentos y crea preguntas originales para comprobar que se entienden las fuentes.",
+  },
+  {
+    titulo: "Sistemas Operativos",
+    tipos: ["multiple_choice", "true_false", "fill_text", "fill_code", "ordering"] as TipoPregunta[],
+    instrucciones: "Evita preguntas sobre años o datos numéricos muy específicos. Enfócate en que pueda aprender y memorizar los conceptos de sistemas operativos y sus funcionalidades.",
+  },
+] as const;
 
 export function aConfig(f: FormCurso): ConfigCurso {
   const tiempos: Partial<Record<TipoPregunta, number>> = {};
@@ -70,8 +99,11 @@ export function CrearCurso() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const [errorImportacion, setErrorImportacion] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
+  const importarInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api.listarKeys().then((ks) => setTieneKey(ks.some((k) => k.estado === "activa"))).catch(() => setTieneKey(false));
@@ -113,11 +145,82 @@ export function CrearCurso() {
       setEnviando(false);
     }
   };
+  const importar = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const archivo = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!archivo) return;
+    setErrorImportacion(null);
+    if (archivo.size > 5 * 1024 * 1024) {
+      setErrorImportacion("El archivo JSON supera el máximo de 5 MB.");
+      return;
+    }
+    let texto: string;
+    try {
+      texto = await leerArchivo(archivo);
+    } catch {
+      setErrorImportacion("No se pudo leer el archivo JSON.");
+      return;
+    }
+    let curso: unknown;
+    try {
+      curso = JSON.parse(texto);
+    } catch {
+      setErrorImportacion("El archivo no contiene JSON válido.");
+      return;
+    }
+    setImportando(true);
+    try {
+      const resultado = await api.importarCurso(curso);
+      nav(`/cursos/${resultado.curso_id}/revisar`);
+    } catch (err) {
+      setErrorImportacion(mensajeError(err));
+    } finally {
+      setImportando(false);
+    }
+  };
   const err = (k: string) => errores[k] && <p className="error" id={`err-${k}`}>{errores[k]}</p>;
 
   return (
     <>
       <h1>Crear curso desde tus PDFs</h1>
+      <fieldset className="panel">
+        <legend>Plantillas de tipos e instrucciones</legend>
+        <p className="ayuda-campo">Elige una para completar el título, los tipos de pregunta y las instrucciones. Después agrega los PDFs de contenido.</p>
+        <div className="fila" style={{ flexWrap: "wrap" }}>
+          {PLANTILLAS_CURSO.map((plantilla) => (
+            <button key={plantilla.titulo} type="button" className="boton secundario"
+              onClick={() => setF((actual) => ({
+                ...actual,
+                titulo: plantilla.titulo,
+                tipos: [...plantilla.tipos],
+                instrucciones: plantilla.instrucciones,
+                repaso: actual.repaso || "leitner",
+                minutos: plantilla.tipos.includes("open") ? { open: "15" } : {},
+              }))}>
+              Usar {plantilla.titulo}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {import.meta.env.VITE_MOCK === "1" && (
+        <p className="aviso" role="status">
+          Modo simulado: no se usa Anthropic y no se lee el contenido de los PDFs. Los cursos importados solo duran mientras esta sesión siga abierta; usa el backend normal para guardarlos.
+        </p>
+      )}
+      <section className="panel" aria-labelledby="importar-curso-titulo">
+        <h2 id="importar-curso-titulo">Importar curso generado con tu LLM</h2>
+        <p className="ayuda-campo">
+          Genera un curso en JSON con el harness del repositorio y cárgalo aquí. No requiere conectar una API key de Anthropic.
+          El curso se importará como borrador para que revises sus preguntas antes de publicarlo.
+        </p>
+        <input ref={importarInput} id="archivo-curso" type="file" accept=".json,application/json" className="sr-only"
+          aria-label="Archivo JSON del curso" onChange={importar} />
+        <button type="button" className="boton secundario" disabled={importando}
+          onClick={() => importarInput.current?.click()}>
+          {importando ? "Importando…" : "Elegir archivo JSON"}
+        </button>
+        {errorImportacion && <p className="error" role="alert">{errorImportacion}</p>}
+      </section>
       {tieneKey === false && (
         <p className="aviso" role="status">
           Necesitas conectar tu API key de Anthropic para generar cursos. <Link to="/ajustes">Ir a Ajustes → Tu IA</Link>

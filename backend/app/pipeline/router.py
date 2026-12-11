@@ -10,10 +10,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.models.cursos import Curso, Documento, Pregunta, Trabajo, nuevo_id
+from app.models.cursos import Curso, Documento, Nivel, Pregunta, Seccion, Trabajo, nuevo_id
 from app.pipeline import servicio
 from app.pipeline.dependencias import obtener_almacen, usuario_actual
-from app.pipeline.esquemas import ConfigCurso, CuerpoRegenerar, EdicionPregunta
+from app.pipeline.esquemas import (
+    ConfigCurso,
+    CursoImportado,
+    CuerpoRegenerar,
+    EdicionPregunta,
+)
 from app.pipeline import extraccion
 from app.pipeline.extraccion import PDFInvalido, sanear_nombre, validar_pdf
 
@@ -225,6 +230,59 @@ def crear_curso(
     if t.estado == "error":  # no se encoló: no dejar los PDFs en el almacén
         servicio.borrar_documentos(db, t, servicio.documentos_del_trabajo(db, t), almacen)
     return {"curso_id": curso.id, "trabajo_id": t.id}
+
+
+@router.post("/cursos/importar", status_code=201)
+def importar_curso(
+    cuerpo: CursoImportado,
+    usuario=Depends(usuario_actual),
+    db: Session = Depends(get_db),
+):
+    preguntas = [p for s in cuerpo.secciones for n in s.niveles for p in n.preguntas]
+    if not preguntas:
+        raise HTTPException(422, "El curso debe incluir al menos una pregunta.")
+    if len(preguntas) > 200:
+        raise HTTPException(422, "El curso puede incluir como máximo 200 preguntas.")
+    tipos = list(dict.fromkeys(p.tipo for p in preguntas))
+    curso = Curso(
+        usuario_id=usuario.id,
+        titulo=cuerpo.titulo.strip(),
+        tema=cuerpo.tema.strip(),
+        config={
+            "titulo": cuerpo.titulo.strip(),
+            "num_preguntas": len(preguntas),
+            "dificultad": 3,
+            "tipos": tipos,
+            "instrucciones": "",
+            "repaso": "leitner",
+            "final_n": 10,
+            "final_g": 70,
+        },
+    )
+    for i, seccion in enumerate(cuerpo.secciones):
+        entidad_seccion = Seccion(titulo=seccion.titulo.strip(), orden=i)
+        for j, nivel in enumerate(seccion.niveles):
+            entidad_nivel = Nivel(
+                titulo=nivel.titulo.strip(),
+                orden=j,
+                es_calentamiento=nivel.es_calentamiento,
+                es_final=False,
+                resumen="",
+            )
+            for k, pregunta in enumerate(nivel.preguntas):
+                datos = pregunta.model_dump(exclude_none=True)
+                if pregunta.tipo == "numeric":
+                    datos.setdefault("tolerancia", 0)
+                datos["tiempo_s"] = pregunta.tiempo_s or servicio.tiempo_por_defecto(
+                    pregunta.tipo, pregunta.dificultad, pregunta.enunciado
+                )
+                entidad_nivel.preguntas.append(Pregunta(orden=k, **datos))
+            entidad_seccion.niveles.append(entidad_nivel)
+        curso.secciones.append(entidad_seccion)
+    db.add(curso)
+    db.flush()
+    servicio.validar_curso(db, curso)
+    return {"curso_id": curso.id}
 
 
 @router.get("/trabajos/{trabajo_id}")

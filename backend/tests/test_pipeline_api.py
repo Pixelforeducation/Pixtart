@@ -24,6 +24,73 @@ def _preguntas(curso):
     return [p for s in curso["secciones"] for n in s["niveles"] for p in n["preguntas"]]
 
 
+def test_importar_curso_json_sin_key(client, entorno):  # noqa: F811
+    cuerpo = {
+        "titulo": "Curso importado",
+        "tema": "pruebas",
+        "secciones": [{
+            "titulo": "Fundamentos",
+            "niveles": [{
+                "titulo": "Conceptos",
+                "es_calentamiento": True,
+                "preguntas": [
+                    {
+                        "tipo": "multiple_choice",
+                        "enunciado": "¿Cuál es la respuesta?",
+                        "opciones": ["Correcta", "No", "Tampoco"],
+                        "respuesta": 0,
+                        "explicacion": "La primera opción es correcta.",
+                        "dificultad": 2,
+                    },
+                    {
+                        "tipo": "true_false",
+                        "enunciado": "Este enunciado es verdadero.",
+                        "respuesta": True,
+                        "explicacion": "Se verifica en el material.",
+                    },
+                    {
+                        "tipo": "fill_text",
+                        "enunciado": "Completa: ____.",
+                        "respuesta": ["palabra"],
+                        "explicacion": "La palabra completa la frase.",
+                    },
+                    {
+                        "tipo": "numeric",
+                        "enunciado": "¿Cuánto es 2 + 2?",
+                        "respuesta": 4,
+                        "explicacion": "La suma es cuatro.",
+                    },
+                    {
+                        "tipo": "ordering",
+                        "enunciado": "Ordena los pasos.",
+                        "opciones": ["Primero", "Después"],
+                        "respuesta": [0, 1],
+                        "explicacion": "Este es el orden correcto.",
+                    },
+                ],
+            }],
+        }],
+    }
+    respuesta = client.post("/api/cursos/importar", json=cuerpo)
+    assert respuesta.status_code == 201, respuesta.text
+    curso = client.get(f"/api/cursos/{respuesta.json()['curso_id']}").json()
+    assert curso["estado"] == "borrador"
+    assert curso["secciones"][0]["niveles"][0]["es_calentamiento"] is True
+    assert curso["secciones"][0]["niveles"][-1]["es_final"] is True
+    assert all(p["valida"] for p in _preguntas(curso))
+    assert entorno.llm.llamadas == []
+    assert client.post(f"/api/cursos/{curso['id']}/publicar").status_code == 200
+
+
+def test_importar_curso_sin_preguntas_se_rechaza(client, entorno, db):  # noqa: F811
+    r = client.post("/api/cursos/importar", json={
+        "titulo": "Vacío",
+        "secciones": [{"titulo": "Sección", "niveles": [{"titulo": "Nivel"}]}],
+    })
+    assert r.status_code == 422
+    assert "al menos una pregunta" in r.json()["detail"]
+
+
 def test_flujo_completo(client, entorno, db):  # noqa: F811
     ids, curso = _curso_listo(client, entorno)
     t = client.get(f"/api/trabajos/{ids['trabajo_id']}").json()

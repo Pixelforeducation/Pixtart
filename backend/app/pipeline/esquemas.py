@@ -44,6 +44,67 @@ class ConfigCurso(BaseModel):
         return v
 
 
+class PreguntaImportada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tipo: TipoPregunta
+    enunciado: str = Field(max_length=2000)
+    respuesta: Any
+    opciones: list[str] | None = Field(default=None, max_length=10)
+    tolerancia: float | None = None
+    explicacion: str = Field(default="", max_length=3000)
+    pista: str | None = Field(default=None, max_length=1000)
+    dificultad: int = Field(default=3, ge=1, le=5)
+    tiempo_s: int | None = Field(default=None, ge=5, le=3600)
+    fuente_pagina: int | None = None
+    fuente_documento: str | None = Field(default=None, max_length=255)
+
+
+def _titulo_no_vacio(valor: str) -> str:
+    valor = valor.strip()
+    if not valor:
+        raise ValueError("el título no puede estar vacío")
+    return valor
+
+
+class NivelImportado(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    titulo: str = Field(max_length=200)
+    es_calentamiento: bool = False
+    preguntas: list[PreguntaImportada] = Field(default_factory=list, max_length=200)
+
+    @field_validator("titulo")
+    @classmethod
+    def _titulo(cls, valor: str) -> str:
+        return _titulo_no_vacio(valor)
+
+
+class SeccionImportada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    titulo: str = Field(max_length=200)
+    niveles: list[NivelImportado] = Field(min_length=1, max_length=30)
+
+    @field_validator("titulo")
+    @classmethod
+    def _titulo(cls, valor: str) -> str:
+        return _titulo_no_vacio(valor)
+
+
+class CursoImportado(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    titulo: str = Field(min_length=1, max_length=200)
+    tema: str = Field(default="", max_length=200)
+    secciones: list[SeccionImportada] = Field(min_length=1, max_length=30)
+
+    @field_validator("titulo")
+    @classmethod
+    def _titulo(cls, valor: str) -> str:
+        return _titulo_no_vacio(valor)
+
+
 class EdicionPregunta(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

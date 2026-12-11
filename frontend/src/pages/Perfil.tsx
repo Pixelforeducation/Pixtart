@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ErrorApi, type Equipo, type Estado, type EtapaMascota, type Ranura } from "../api";
 import { useApi, useEstadoJuego } from "../contexto";

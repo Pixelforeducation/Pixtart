@@ -34,21 +34,94 @@ describe("Pregunta de opción múltiple", () => {
   });
 });
 
+describe("Tipos de pregunta", () => {
+  it.each([
+    ["multiple_choice", ["Primera opción", "Segunda opción"], "Primera opción"],
+    ["true_false", null, "Verdadero"],
+    ["fill_text", null, "Tu respuesta"],
+    ["fill_code", null, "Tu respuesta"],
+    ["numeric", null, "Tu respuesta (número)"],
+    ["ordering", ["Primer paso", "Segundo paso"], "Primer paso"],
+    ["open", null, "Escribe tu respuesta o procedimiento"],
+    ["math_problem", null, "Escribe tu respuesta o procedimiento"],
+    ["proof", null, "Escribe tu respuesta o procedimiento"],
+  ] as const)("muestra controles para %s", (tipo, opciones, control) => {
+    const pregunta: PreguntaJugable = {
+      id: `tipo-${tipo}`,
+      tipo,
+      enunciado: "Pregunta de prueba",
+      opciones: opciones ? [...opciones] : null,
+      dificultad: 1,
+      tiempo_s: 30,
+    };
+    render(<PreguntaVista pregunta={pregunta} onResponder={() => {}} />);
+    if (tipo === "ordering") {
+      expect(screen.getByText(control)).toBeInTheDocument();
+    } else if (tipo === "multiple_choice" || tipo === "true_false") {
+      expect(screen.getByRole("button", { name: new RegExp(control) })).toBeInTheDocument();
+    } else {
+      expect(screen.getByLabelText(control)).toBeInTheDocument();
+    }
+    if (tipo !== "multiple_choice" && tipo !== "true_false") {
+      expect(document.querySelector(".jg-respuesta-panel")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Enviar respuesta" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Subir foto" })).toBeInTheDocument();
+    }
+  });
+
+  it("explica cuando faltan opciones para preguntas que las necesitan", () => {
+    const pregunta: PreguntaJugable = {
+      id: "sin-opciones",
+      tipo: "multiple_choice",
+      enunciado: "Pregunta incompleta",
+      opciones: [],
+      dificultad: 1,
+      tiempo_s: 30,
+    };
+    render(<PreguntaVista pregunta={pregunta} onResponder={() => {}} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("le faltan opciones");
+    expect(screen.queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
+  });
+
+  it("permite enviar una respuesta abierta y después autoevaluarla", async () => {
+    const onResponder = vi.fn();
+    const pregunta: PreguntaJugable = {
+      id: "abierta-enviar",
+      tipo: "open",
+      enunciado: "Explica tu respuesta.",
+      opciones: null,
+      dificultad: 1,
+      tiempo_s: 30,
+      explicacion: "Compara tu respuesta con este procedimiento.",
+    };
+    render(<PreguntaVista pregunta={pregunta} onResponder={onResponder} />);
+    const user = userEvent.setup();
+    const enviar = screen.getByRole("button", { name: "Enviar respuesta" });
+    expect(enviar).toBeDisabled();
+    await user.type(screen.getByLabelText("Escribe tu respuesta o procedimiento"), "Mi explicación");
+    await user.click(enviar);
+    expect(screen.getByText("Compara tu respuesta con este procedimiento.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sí, la tenía bien" }));
+    expect(onResponder).toHaveBeenCalledWith(true);
+  });
+});
+
 describe("Adjuntar foto en preguntas", () => {
-  it.each(["open", "fill_code", "numeric", "math_problem", "proof"] as const)(
+  it.each(["fill_text", "fill_code", "numeric", "ordering", "open", "math_problem", "proof"] as const)(
     "muestra el recuadro de foto en %s",
     (tipo) => {
       const pregunta: PreguntaJugable = {
         id: `foto-${tipo}`,
         tipo,
         enunciado: "Resuelve el ejercicio.",
-        opciones: null,
+        opciones: tipo === "ordering" ? ["Primer paso", "Segundo paso"] : null,
         dificultad: 2,
         tiempo_s: 30,
         explicacion: "Explicación",
       };
       render(<PreguntaVista pregunta={pregunta} onResponder={() => {}} onRevisar={async () => ""} />);
-      expect(screen.getByRole("button", { name: "Agregar foto" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Subir foto" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Enviar respuesta" })).toBeInTheDocument();
     },
   );
 
@@ -73,7 +146,7 @@ describe("Adjuntar foto en preguntas", () => {
     const { unmount } = render(<PreguntaVista pregunta={pregunta} onResponder={() => {}} onRevisar={onRevisar} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Escribe tu respuesta o procedimiento"), "Mi solución");
-    await user.click(screen.getByRole("button", { name: "Agregar foto" }));
+    await user.click(screen.getByRole("button", { name: "Subir foto" }));
     const zona = document.querySelector(".jg-foto-zona");
     expect(zona).toHaveFocus();
     const pegar = new Event("paste", { bubbles: true, cancelable: true });
@@ -94,7 +167,7 @@ describe("Adjuntar foto en preguntas", () => {
 describe("Ordenar", () => {
   it("se puede reordenar con teclado (botones y Alt+flechas)", async () => {
     const onR = vi.fn();
-    render(<Ordenar opciones={["A", "B", "C"]} fijos={[]} bloqueada={false} semilla="x" onResponder={onR} />);
+    render(<Ordenar id="orden" opciones={["A", "B", "C"]} fijos={[]} bloqueada={false} semilla="x" onResponder={onR} />);
     const u = userEvent.setup();
     const textos = () => screen.getAllByTestId("paso").map((li) => li.querySelector(".texto")!.textContent);
     const inicial = textos();
@@ -103,7 +176,7 @@ describe("Ordenar", () => {
     screen.getByRole("button", { name: `Subir «${inicial[0]}»` }).focus();
     await u.keyboard("{Alt>}{ArrowUp}{/Alt}");
     expect(textos()).toEqual(inicial);
-    await u.click(screen.getByRole("button", { name: "Responder" }));
+    await u.click(screen.getByRole("button", { name: "Enviar respuesta" }));
     expect(onR).toHaveBeenCalledWith(expect.any(Array));
   });
 });

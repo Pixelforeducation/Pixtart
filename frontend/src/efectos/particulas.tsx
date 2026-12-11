@@ -1,5 +1,5 @@
 /**
- * Partículas pixel en un <canvas> fijo encima de la página (requestAnimationFrame, sin dependencias).
+ * Partículas pixel en un <canvas> fijo detrás del contenido (requestAnimationFrame, sin dependencias).
  * `lanzar()` se puede llamar desde cualquier parte; `<CapaParticulas />` las dibuja.
  * Con prefers-reduced-motion no se dibuja nada y los callbacks se llaman al instante.
  */
@@ -120,7 +120,7 @@ function dibujar(g: CanvasRenderingContext2D, p: P) {
   g.globalAlpha = 1;
 }
 
-const ESTILO_CAPA = { position: "fixed", inset: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: 60 } as const;
+const ESTILO_CAPA = { position: "fixed", inset: 0, width: "100vw", height: "100vh", pointerEvents: "none", zIndex: -1 } as const;
 
 export function CapaParticulas() {
   const ref = useRef<HTMLCanvasElement>(null);
