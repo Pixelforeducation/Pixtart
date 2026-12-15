@@ -28,16 +28,16 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 >       "teoria": [
 >         {
 >           "id": "c-nombre-corto",
->           "titulo": "Nombre del concepto",
->           "en_una_frase": "Qué es, en una oración de 25 palabras o menos.",
->           "por_que": "Qué problema resuelve; qué pasaría sin él.",
->           "analogia": "Una comparación cotidiana (opcional).",
->           "pasos": ["Paso 1 → efecto", "Paso 2 → efecto"],
->           "diagrama": "Diagrama descrito en texto: cajas y flechas con →",
->           "costo": "Qué se gana y qué se paga; contra qué alternativa.",
+>           "titulo": "Nombre del concepto como afirmación o pregunta clara",
+>           "en_una_frase": "Respuesta primero: qué es, qué problema resuelve y su truco clave.",
+>           "por_que": "Problema → por qué falla lo obvio → idea clave (2-3 líneas).",
+>           "analogia": "Cotidiano ↔ técnico, una equivalencia por línea, y dónde se rompe (opcional).",
+>           "pasos": ["1 Actor → acción → qué cambia (estado inicial)", "2 Actor → acción → qué cambia (estado final)"],
+>           "diagrama": "1 [Caja] → 2 [Caja] → 3 [Caja], con los mismos números que pasos",
+>           "costo": "Qué se gana, qué se paga y contra qué alternativa.",
 >           "trampas": ["Error típico de examen y por qué está mal"],
->           "respuesta_modelo": "Respuesta de examen en 3 a 5 líneas.",
->           "ponte_a_prueba": ["Pregunta para recordar sin mirar"],
+>           "respuesta_modelo": "Respuesta de examen en 5 a 8 líneas.",
+>           "ponte_a_prueba": ["¿Por qué…?", "Reescribe los pasos sin mirar", "¿Qué pasa si…? (caso borde)"],
 >           "importancia": 8,
 >           "minutos": 20
 >         }
@@ -96,12 +96,30 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 > opción correcta contando desde 0.
 >
 > **Teoría (opcional, recomendada).** En cada sección, `teoria` lista los conceptos que el jugador
-> lee antes de jugar, con la plantilla de arriba: primero `en_una_frase`, luego por qué existe, pasos,
-> diagrama en texto, costo, trampas, respuesta modelo y preguntas para ponerse a prueba. Solo `id`,
-> `titulo` y `en_una_frase` son obligatorios; omite un campo antes que rellenarlo con relleno. Escribe
-> texto plano: sin HTML ni Markdown. Cada `id` es único en todo el curso (letras, números, `-`, `_`, `.`).
-> En cada nivel, `conceptos` nombra los `id` de la teoría **de su misma sección** que ese nivel practica;
-> el juego los muestra al tocar el nivel. Las preguntas de un nivel deben poder responderse con su teoría.
+> lee antes de jugar. Arma el curso al revés: primero decide las preguntas de cada nivel y luego los
+> conceptos que hacen falta para responderlas; **toda pregunta de un nivel debe poder responderse con
+> su teoría**. Un concepto es una idea con su propio mecanismo, no un capítulo; lo menor va en un
+> concepto de «repaso rápido» al final de la sección. Cada concepto sigue esta plantilla, en orden:
+>
+> 1. `en_una_frase`: respuesta primero (qué es, qué problema resuelve, su truco clave), 35 palabras o menos.
+> 2. `por_que`: la historia en 2-3 líneas: problema → por qué falla lo obvio → idea clave.
+> 3. `analogia`: 3-5 equivalencias «cotidiano ↔ técnico», una por línea, y dónde se rompe. Nunca
+>    reemplaza la explicación técnica.
+> 4. `pasos` y `diagrama`: cada paso «actor → acción → qué cambia», con el estado inicial y el final;
+>    el diagrama, en texto con cajas y flechas (→), usa los mismos números que los pasos.
+> 5. `costo`: qué se gana, qué se paga y contra qué alternativa.
+> 6. `trampas`: 2-3 errores típicos de examen y por qué están mal.
+> 7. `respuesta_modelo`: 5-8 líneas, como la pediría un examen: definición y problema → mecanismo →
+>    ejemplo → ventaja y límite.
+> 8. `ponte_a_prueba`: 2-3 preguntas para responder sin mirar (un «¿por qué?», reescribir los pasos,
+>    un caso borde), distintas de las preguntas del nivel.
+>
+> `importancia` (1-10) es cuánto pesa en el material y `minutos`, el tiempo para estudiarlo. Solo `id`,
+> `titulo` y `en_una_frase` son obligatorios; omite un campo antes que rellenarlo con relleno. Si el
+> material contradice el conocimiento general, da la versión del material y avísalo en `trampas`.
+> Escribe texto plano: sin HTML ni Markdown (los saltos de línea sí se respetan). Cada `id` es único
+> en todo el curso (letras, números, `-`, `_`, `.`). En cada nivel, `conceptos` nombra los `id` de la
+> teoría **de su misma sección** que ese nivel practica; el juego los muestra al tocar el nivel.
 >
 > Respeta estas preferencias: [tipos de pregunta, cantidad, nivel y restricciones del usuario].
 
@@ -123,6 +141,7 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 
 ## Para mantenedores
 
+Cómo se arma y se muestra la teoría (plantilla, origen y reglas): `harness/courses/THEORY.md`.
 Reglas de calificación de cada tipo y política de variantes: `harness/courses/QUESTION-TYPES.md`.
 Esquema JSON exacto que debe respetar el archivo: `harness/schemas/curso-v1.schema.json`.
 Si cambias el prompt de arriba, cambia también ese archivo y corre `make verify`.

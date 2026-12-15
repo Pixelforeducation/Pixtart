@@ -91,4 +91,22 @@ describe("Teoría al tocar el nivel actual", () => {
     await waitFor(() => expect(within(dialogo).getByText(/<img src=x onerror/)).toBeInTheDocument());
     expect(dialogo.querySelector("img")).toBeNull();
   });
+
+  it("los saltos de línea del curso se respetan: diagrama en texto y analogía por renglones", async () => {
+    const diagrama = "1 Petición → [64]\n2 Divide → [32][32]\n3 Asigna → [8*]";
+    const analogia = "Biblioteca ↔ RAM\nEstante ↔ bloque 2^k\nSe rompe: los libros no se fusionan";
+    const api = crearMock({ completados: ["100"] });
+    const original = api.teoria.bind(api);
+    api.teoria = async (c) => {
+      const t = await original(c);
+      t.secciones[0].conceptos = [{ ...conceptoEjemplo(101), diagrama, analogia }];
+      return t;
+    };
+    await tocarCloroplastos(api);
+    const dialogo = await screen.findByRole("dialog");
+    const pre = await within(dialogo).findByText((_, el) => el?.tagName === "PRE" && el.textContent === diagrama);
+    expect(pre).toBeInTheDocument(); // <pre>: espacios y renglones tal cual, con letra monoespaciada
+    const p = within(dialogo).getByText((_, el) => el?.tagName === "P" && el.textContent === analogia);
+    expect(p).toHaveStyle({ whiteSpace: "pre-line" });
+  });
 });

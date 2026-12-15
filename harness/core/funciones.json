@@ -229,6 +229,21 @@
       ],
       "pasa": true,
       "evidencia": "backend/tests/test_teoria.py, test_esquema_curso.py (ida y vuelta de la teoría; fixtures con-teoria y 3 inválidos; curso de SO de 200 preguntas con clave correcta), test_curso_desde_estudio.py, test_usuario_prueba.py; frontend/src/test/teoria.test.tsx (7). Mutación: cortar el vínculo concepto→nivel hace fallar 4 pruebas. make verify 2026-12-14: 871 + 246 en verde."
+    },
+    {
+      "id": "F-019",
+      "prioridad": 1,
+      "categoria": "teoria",
+      "descripcion": "La plantilla de teoría del repositorio de estudio del autor vive en harness/courses/THEORY.md y en el prompt del LLM del estudiante; la generación con IA de la app escribe de 1 a 3 conceptos por nivel en la misma llamada que sus preguntas; el panel respeta los saltos de línea (diagrama en texto).",
+      "pasos": [
+        "harness/courses/THEORY.md y prompt de HARNESS-CURSOS-LLM.md",
+        "Esquema y prompt de la IA de la app (sin topes que tumben la llamada)",
+        "Guardar teoría generada: descarta el concepto inválido, sin duplicar en reintentos",
+        "Panel: diagrama en <pre> y renglones en los textos",
+        "make verify"
+      ],
+      "pasa": true,
+      "evidencia": "backend/tests/test_teoria_generada.py (12: teoría por nivel jugable sin llamadas extra, prompt y esquema, 6 conceptos inválidos descartados sin tumbar el curso, tope de 3, texto como dato, sin conceptos, reintento sin duplicar); frontend/src/test/teoria.test.tsx (8). Mutación: guardar sin validar hace fallar 6 pruebas; con topes en el esquema de la llamada el curso terminaba en error. make verify 2026-12-15: 883 + 247 en verde."
     }
   ]
 }

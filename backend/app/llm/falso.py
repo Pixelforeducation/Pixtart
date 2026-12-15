@@ -82,8 +82,27 @@ def respuesta_por_defecto(mensajes: list[dict], esquema: dict, semilla: int = 0)
         pregs = [pregunta_ejemplo(tipos[i % len(tipos)], f"{semilla}-{i}") for i in range(n)]
         if titulo == "pregunta_unica":
             return {"pregunta": pregs[0]}
-        return {"preguntas": pregs}
+        nivel = re.search(r"Nivel: ([^\n]*)", texto)
+        return {"preguntas": pregs, "conceptos": [concepto_ejemplo(nivel.group(1) if nivel else "")]}
     raise ValueError(f"LLMFalso: esquema desconocido {titulo!r}")
+
+
+def concepto_ejemplo(nivel: str = "") -> dict:
+    """Un concepto de teoría con la plantilla completa (F-019)."""
+    return {
+        "titulo": f"Idea clave {nivel}".strip(),
+        "en_una_frase": "Qué es, qué problema resuelve y su truco clave.",
+        "por_que": "Sin esto, lo obvio falla; la idea clave lo arregla.",
+        "analogia": "",
+        "pasos": ["Actor → acción → qué cambia", "Estado final"],
+        "diagrama": "1 A → 2 B",
+        "costo": "Se gana rapidez; se paga memoria.",
+        "trampas": ["Confundirlo con su vecino."],
+        "respuesta_modelo": "Definición. Mecanismo. Consecuencia.",
+        "ponte_a_prueba": ["¿Por qué funciona?"],
+        "importancia": 5,
+        "minutos": 10,
+    }
 
 
 def pregunta_ejemplo(tipo: str, sufijo: str = "") -> dict:

@@ -11,7 +11,8 @@ terminar (éxito o error). Cada PDF se lee y pasa por OCR por separado; los frag
 import logging
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from pydantic import ValidationError
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.llm.base import ClienteLLM, ErrorLLM, Uso
@@ -19,6 +20,7 @@ from app.models.cursos import ConceptoTeoria, Curso, Documento, Nivel, Pregunta,
 from app.pipeline import prompts
 from app.pipeline.barajado import barajar
 from app.pipeline.dependencias import clases_limite, mensaje_limite, servicios
+from app.pipeline.esquemas import ConceptoTeoria as EsquemaConcepto
 from app.pipeline.esquemas import CursoImportado
 from app.pipeline.extraccion import aplicar_ocr, extraer_texto, paginas_escaneadas
 from app.pipeline.fragmentos import dividir, fragmentos_en_rango
@@ -336,6 +338,39 @@ def borrar_documentos(db: Session, t: Trabajo, docs: list[Documento], almacen) -
     db.commit()
 
 
+def _guardar_teoria_generada(
+    db: Session, curso: Curso, sec: Seccion, nivel: Nivel, conceptos: list[dict]
+) -> int:
+    """Guarda la teoría que la IA escribió para un nivel (F-019). Cada concepto pasa por el
+    mismo modelo que un curso importado; el que no cumple se descarta (no tumba el curso).
+    La clave la pone el servidor: única en el curso y estable entre reintentos."""
+    ultimo = db.scalar(
+        select(func.max(ConceptoTeoria.orden)).where(ConceptoTeoria.seccion_id == sec.id)
+    )
+    siguiente = -1 if ultimo is None else ultimo
+    guardados = 0
+    for k, bruto in enumerate(conceptos[: prompts.MAX_CONCEPTOS_NIVEL]):
+        clave = f"n{sec.orden + 1}.{nivel.orden + 1}-{k + 1}"
+        datos = {c: v for c, v in (bruto or {}).items() if v is not None and c != "id"}
+        try:
+            concepto = EsquemaConcepto(id=clave, **datos)
+        except (ValidationError, TypeError):
+            continue
+        siguiente += 1
+        guardados += 1
+        db.add(
+            ConceptoTeoria(
+                curso_id=curso.id,
+                seccion_id=sec.id,
+                clave=clave,
+                orden=siguiente,
+                datos=concepto.model_dump(exclude={"id"}),
+                niveles=[nivel.id],
+            )
+        )
+    return guardados
+
+
 def procesar_curso(db: Session, trabajo_id: str) -> None:
     t = db.get(Trabajo, trabajo_id)
     if t is None or t.estado in ("listo", "error"):
@@ -450,6 +485,8 @@ def procesar_curso(db: Session, trabajo_id: str) -> None:
             for orden, d in enumerate(resp["preguntas"][:cuota]):
                 nivel.preguntas.append(_pregunta_desde(d, orden, nombres, por_defecto))
                 hechas.append(d.get("enunciado") or "")
+            # Misma transacción que las preguntas: el checkpoint de arriba cubre ambas.
+            _guardar_teoria_generada(db, curso, sec, nivel, resp.get("conceptos") or [])
             db.commit()
 
         _estado(db, t, "validando", 90, "Revisando las preguntas…")

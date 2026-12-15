@@ -54,6 +54,16 @@ recomendada no es una decisión hasta que el autor la aprueba.
 - **Fuente:** `scripts/curso_desde_estudio.py` convierte la página de estudio y su banco sin LLM;
   `match` y `multi` no existen en el juego y se omiten.
 
+## D-2026-12-15-01 · La plantilla de teoría vive en el harness y la IA de la app también la escribe (F-019)
+- **Aprobó:** el autor («copia en nuestro harness los aspectos de cómo armar la sección de teoría
+  basándote en ese repositorio… ve lo que falte y continúa», 2026-12-15).
+- **Decisión:** `harness/courses/THEORY.md` es la fuente de verdad de la plantilla (CLAUDE.md §4 del
+  repositorio de estudio) y de cómo se muestra. La generación con IA de la app pide de 1 a 3
+  conceptos por nivel **en la misma llamada** que sus preguntas (sin costo de llamadas extra).
+- **Reglas:** importar es estricto (422); generar es tolerante: el concepto que no cumple se
+  descarta y el curso sigue. Los saltos de línea de la teoría se respetan (diagrama en `<pre>`).
+  Respuesta modelo de 5 a 8 líneas, como en el repositorio (antes el prompt decía 3 a 5).
+
 ## Abiertas (no aplicar hasta que el autor decida)
 
 | ID | Pregunta | Recomendación |
