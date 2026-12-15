@@ -35,7 +35,7 @@ class Curso(TimestampMixin, Base):
     usuario_id: Mapped[str] = mapped_column(String(36), index=True)
     titulo: Mapped[str] = mapped_column(String(200))
     tema: Mapped[str] = mapped_column(String(200), default="")
-    estado: Mapped[str] = mapped_column(String(20), default="borrador")  # borrador|publicado
+    estado: Mapped[str] = mapped_column(String(20), default="borrador")  # borrador|publicado|oculto
     config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
     secciones: Mapped[list["Seccion"]] = relationship(

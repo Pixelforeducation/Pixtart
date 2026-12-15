@@ -86,7 +86,7 @@ def _trabajo_json(t: Trabajo) -> dict:
 
 def _curso_de(db: Session, usuario, curso_id: str) -> Curso:
     c = db.get(Curso, curso_id)
-    if c is None or c.usuario_id != usuario.id:
+    if c is None or c.usuario_id != usuario.id or c.estado == "oculto":
         raise HTTPException(404, _NO_ENCONTRADO)
     return c
 
@@ -265,7 +265,9 @@ def ver_trabajo(trabajo_id: str, usuario=Depends(usuario_actual), db: Session = 
 @router.get("/cursos")
 def listar_cursos(usuario=Depends(usuario_actual), db: Session = Depends(get_db)):
     cursos = db.scalars(
-        select(Curso).where(Curso.usuario_id == usuario.id).order_by(Curso.created_at.desc())
+        select(Curso)
+        .where(Curso.usuario_id == usuario.id, Curso.estado != "oculto")
+        .order_by(Curso.created_at.desc())
     )
     return [
         {
@@ -282,6 +284,17 @@ def listar_cursos(usuario=Depends(usuario_actual), db: Session = Depends(get_db)
 @router.get("/cursos/{curso_id}")
 def ver_curso(curso_id: str, usuario=Depends(usuario_actual), db: Session = Depends(get_db)):
     return _curso_json(_curso_de(db, usuario, curso_id))
+
+
+@router.delete("/cursos/{curso_id}", status_code=204)
+def borrar_curso(
+    curso_id: str,
+    usuario=Depends(usuario_actual),
+    db: Session = Depends(get_db),
+):
+    curso = _curso_de(db, usuario, curso_id)
+    curso.estado = "oculto"
+    db.commit()
 
 
 @router.get("/cursos/{curso_id}/teoria")

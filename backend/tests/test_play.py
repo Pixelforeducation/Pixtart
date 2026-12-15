@@ -668,8 +668,8 @@ def test_ayuda_fill_y_ordenar_formato():
 
     assert _datos_ayuda({"tipo": "revelar_parte", "prefijo": "Pa", "longitud": 5}) == (
         "revelar", {"revelar": "Pa"})
-    assert _datos_ayuda({"tipo": "fijar_paso", "posicion": 1, "elemento": 3}) == (
-        "fijar_paso", {"fijar_paso": {"posicion": 1, "indice": 3}})
+    assert _datos_ayuda({"tipo": "fijar_paso", "posicion": 0, "elemento": 3}) == (
+        "fijar_paso", {"fijar_paso": {"posicion": 0, "indice": 3}})
 
 
 def test_partida_con_mascotas_del_catalogo_anterior_se_traduce(entorno):

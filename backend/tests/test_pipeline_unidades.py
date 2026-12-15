@@ -68,6 +68,14 @@ def test_duplicados_por_texto_normalizado():
     assert lote[0] == [] and lote[1] == ["pregunta duplicada"] and lote[2] == []
 
 
+def test_opciones_regex_distintas_no_son_repetidas():
+    p = pregunta_ejemplo("multiple_choice") | {
+        "opciones": ["abc", "^abc$", "abc.*"],
+        "respuesta": 1,
+    }
+    assert problemas_pregunta(p) == []
+
+
 def test_tiempo_por_defecto():
     enunciado = "uno dos tres cuatro cinco seis siete ocho nueve diez"
     # 15 × 1.25 + 10/3.3 + 1.5 = 23.28 → 24

@@ -246,6 +246,29 @@ function TarjetaCurso({ c, elegido, onElegir }: { c: CursoResumen; elegido: bool
   );
 }
 
+function DialogoBorrarCurso({ curso, eliminando, onCancelar, onConfirmar }: {
+  curso: CursoResumen;
+  eliminando: boolean;
+  onCancelar: () => void;
+  onConfirmar: () => void;
+}) {
+  return (
+    <div className="velo-dialogo" onClick={onCancelar}>
+      <div className="panel pergamino dialogo-cofre" role="dialog" aria-modal="true" aria-label={`Eliminar ${curso.titulo}`}
+        onClick={(e) => e.stopPropagation()}>
+        <h2 style={{ marginTop: 0 }}>¿Eliminar este curso?</h2>
+        <p><strong>{curso.titulo}</strong> dejará de aparecer en tu cuenta y ya no podrás acceder a él desde aquí.</p>
+        <div className="fila">
+          <button type="button" className="boton secundario" onClick={onCancelar} disabled={eliminando}>Cancelar</button>
+          <button type="button" className="boton peligro" onClick={onConfirmar} disabled={eliminando}>
+            {eliminando ? "Eliminando…" : "Sí, eliminar"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DialogoCofre({ cofre, onCerrar }: { cofre: CofreAbierto; onCerrar: () => void }) {
   return (
     <div className="velo-dialogo" onClick={onCerrar}>
@@ -328,6 +351,8 @@ export function Inicio() {
   const [camino, setCamino] = useState<Camino | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cofre, setCofre] = useState<CofreAbierto | null>(null);
+  const [cursoPorEliminar, setCursoPorEliminar] = useState<CursoResumen | null>(null);
+  const [eliminando, setEliminando] = useState(false);
 
   useEffect(() => {
     api.listarCursos().then(setCursos).catch((e) => setError(mensajeError(e)));
@@ -361,6 +386,23 @@ export function Inicio() {
       if (elegido) setCamino(await api.camino(elegido));
     } catch (e) {
       setError(mensajeError(e));
+    }
+  };
+
+  const eliminarCurso = async () => {
+    if (!cursoPorEliminar) return;
+    setEliminando(true);
+    setError(null);
+    try {
+      await api.borrarCurso(cursoPorEliminar.id);
+      const eliminado = String(cursoPorEliminar.id);
+      setCursos((actuales) => actuales?.filter((c) => String(c.id) !== eliminado) ?? null);
+      if (params.get("curso") === eliminado) setParams({});
+      setCursoPorEliminar(null);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -399,17 +441,21 @@ export function Inicio() {
       ) : (
         <div className="cursos" role="list" aria-label="Cursos">
           {[...publicados, ...borradores].map((c) => (
-            <div role="listitem" key={c.id} style={{ display: "contents" }}>
+            <div role="listitem" key={c.id} className="curso-item">
               <TarjetaCurso c={c} elegido={String(c.id) === elegido} onElegir={() => setParams({ curso: String(c.id) })} />
+              <button type="button" className="boton chico peligro curso-borrar"
+                aria-label={`Eliminar ${c.titulo}`} onClick={() => setCursoPorEliminar(c)}>Eliminar</button>
             </div>
           ))}
-          <div role="listitem" style={{ display: "contents" }}>
+          <div role="listitem" className="curso-item">
             <Link to="/crear" className="tarjeta-curso nuevo"><span><span className="mas" aria-hidden="true">+</span><br />Nuevo curso</span></Link>
           </div>
         </div>
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {cofre && <DialogoCofre cofre={cofre} onCerrar={() => setCofre(null)} />}
+      {cursoPorEliminar && <DialogoBorrarCurso curso={cursoPorEliminar} eliminando={eliminando}
+        onCancelar={() => setCursoPorEliminar(null)} onConfirmar={() => void eliminarCurso()} />}
       {elegido && !camino && !error && <p className="placa">Cargando camino…</p>}
       {elegido && camino && <CaminoVista camino={camino} cursoId={elegido} onCofre={abrirCofre} teoria={teoria} actores={{ tier, especie, equipo: estado?.equipo ?? null, etapa: estado?.mascota?.etapa }} />}
     </Escena>

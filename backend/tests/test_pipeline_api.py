@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from app.llm.base import ErrorLLM
-from app.models.cursos import Documento, Pregunta, Trabajo
+from app.models.cursos import Curso, Documento, Pregunta, Trabajo
 from app.pipeline import servicio
 from app.pipeline.extraccion import MAX_BYTES
 from tests.fixtures_pdf.entorno import CONFIG, KEY, entorno, subir  # noqa: F401
@@ -408,6 +408,18 @@ def test_borrar_pregunta(client, entorno):  # noqa: F811
     assert client.delete(url).status_code == 204
     restantes = _preguntas(client.get(f"/api/cursos/{ids['curso_id']}").json())
     assert pid not in [p["id"] for p in restantes]
+    assert client.delete(url).status_code == 404
+
+
+def test_borrar_curso_oculta_sin_eliminar(client, entorno, db):  # noqa: F811
+    ids, _ = _curso_listo(client, entorno)
+    cid = ids["curso_id"]
+    url = f"/api/cursos/{cid}"
+
+    assert client.delete(url).status_code == 204
+    assert client.get(url).status_code == 404
+    assert cid not in {c["id"] for c in client.get("/api/cursos").json()}
+    assert db.get(Curso, cid).estado == "oculto"
     assert client.delete(url).status_code == 404
 
 

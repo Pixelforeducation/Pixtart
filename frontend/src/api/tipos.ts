@@ -93,7 +93,7 @@ export interface Trabajo {
 export interface CursoResumen {
   id: number | string;
   titulo: string;
-  estado: "borrador" | "publicado";
+  estado: "borrador" | "publicado" | "oculto";
   tema: string;
   creado: string;
 }
@@ -141,7 +141,7 @@ export interface Curso {
   id: number | string;
   titulo: string;
   tema: string;
-  estado: "borrador" | "publicado";
+  estado: "borrador" | "publicado" | "oculto";
   secciones: Seccion[];
 }
 

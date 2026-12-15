@@ -26,8 +26,9 @@ que lanza `LimiteExcedido` si se pasa del tope.
 | POST | /cursos | multipart: `pdf` repetido 1–10 veces + `config` (JSON, ver abajo); límites abajo | 202 `{curso_id, trabajo_id}`; 422 (ver «Varios PDFs») |
 | POST | /cursos/importar | JSON: `{titulo, tema?, secciones:[{titulo, niveles:[{titulo, es_calentamiento?, preguntas:[PreguntaImportada]}]}]}` | 201 `{curso_id}`; crea borrador validado, sin llamar al LLM |
 | GET | /trabajos/{id} | — | `{id, estado, progreso: 0-100, mensaje, error?}`; estado ∈ `subiendo, leyendo, ocr, analizando, generando, validando, listo, error` |
-| GET | /cursos | — | `[{id, titulo, estado: "borrador"\|"publicado", tema, creado}]` |
+| GET | /cursos | — | `[{id, titulo, estado: "borrador"\|"publicado", tema, creado}]`; excluye cursos ocultos |
 | GET | /cursos/{id} | — | `Curso` completo (abajo) |
+| DELETE | /cursos/{id} | — | 204; cambia el curso a `oculto` sin borrar sus datos |
 | PATCH | /cursos/{id}/preguntas/{pid} | campos editables de `Pregunta` | `Pregunta` |
 | DELETE | /cursos/{id}/preguntas/{pid} | — | 204 |
 | POST | /cursos/{id}/preguntas/{pid}/regenerar | `{instruccion?}` | 202 `{trabajo_id}` |
@@ -102,7 +103,8 @@ Acordadas con el frontend; amplían la sección "Juego" sin romperla.
 2. `POST /juego/intentos/{id}/ayuda` → `{tipo_ayuda, datos}` con `datos` según la ayuda:
    MC/VF `{"eliminar_opcion": int}` (VF: índice 0 = Verdadero, 1 = Falso), `tipo_ayuda: "eliminar_opcion"`;
    completar `{"revelar": str}` (prefijo), `"revelar"`; numérica `{"intervalo": [min, max]}`, `"intervalo"`;
-   ordenar `{"fijar_paso": {"posicion": int, "indice": int}}`, `"fijar_paso"`;
+   ordenar `{"fijar_paso": {"posicion": 0, "indice": int}}`, `"fijar_paso"`; coloca el primer paso correcto
+   al inicio, pero el usuario puede seguir moviéndolo;
    pista (legendaria en abierta: IA con la key BYOK o, si no hay o falla, la pista escrita) `{"pista": str}`, `"pista"`.
 3. Responder: en `open`/`math_problem`/`proof` el cliente manda `respuesta: true|false` (autoevaluación;
    también se acepta `{"autoevaluacion": bool}`). `respuesta: null` = timeout (incorrecta, cuenta como timeout)

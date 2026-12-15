@@ -44,6 +44,12 @@ def normalizar(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()
 
 
+def _normalizar_opcion(texto: str) -> str:
+    if re.search(r"[\^\$*+?[\]{}()|\\]", texto):
+        return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().strip().lower()
+    return normalizar(texto)
+
+
 def _es_entero(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
@@ -88,7 +94,7 @@ def problemas_pregunta(p: dict, tipos_permitidos: list[str] | None = None) -> li
         else:
             if len(opciones) < minimo:
                 probs.append(f"se necesitan al menos {minimo} opciones")
-            norm = [normalizar(o) for o in opciones]
+            norm = [_normalizar_opcion(o) for o in opciones]
             if any(not n for n in norm):
                 probs.append("hay opciones vacías")
             if len(set(norm)) != len(norm):

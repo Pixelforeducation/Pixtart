@@ -10,17 +10,17 @@ export function resumirAyudas(ayudas: Ayuda[]) {
   const eliminadas = new Set<number>();
   let revelar: string | null = null;
   let intervalo: [number, number] | null = null;
-  const fijos: { posicion: number; indice: number }[] = [];
+  const colocados: { posicion: number; indice: number }[] = [];
   let pista: string | null = null;
   for (const a of ayudas) {
     const d = a.datos as Record<string, unknown>;
     if (typeof d.eliminar_opcion === "number") eliminadas.add(d.eliminar_opcion);
     if (typeof d.revelar === "string") revelar = d.revelar;
     if (Array.isArray(d.intervalo)) intervalo = [Number(d.intervalo[0]), Number(d.intervalo[1])];
-    if (d.fijar_paso && typeof d.fijar_paso === "object") fijos.push(d.fijar_paso as { posicion: number; indice: number });
+    if (d.fijar_paso && typeof d.fijar_paso === "object") colocados.push(d.fijar_paso as { posicion: number; indice: number });
     if (typeof d.pista === "string") pista = d.pista;
   }
-  return { eliminadas, revelar, intervalo, fijos, pista };
+  return { eliminadas, revelar, intervalo, colocados, pista };
 }
 
 interface Props {
@@ -73,7 +73,7 @@ export function PreguntaVista({ pregunta, ayudas = [], resultado = null, onRespo
       {!tipoDesconocido && !opcionesInvalidas && pregunta.tipo === "numeric" && <Numerica intervalo={ay.intervalo} bloqueada={bloqueada}
         onResponder={onResponder} onRevisar={onRevisar} />}
       {!tipoDesconocido && !opcionesInvalidas && pregunta.tipo === "ordering" && (
-        <Ordenar id={String(pregunta.id)} opciones={pregunta.opciones ?? []} fijos={ay.fijos} bloqueada={bloqueada}
+        <Ordenar id={String(pregunta.id)} opciones={pregunta.opciones ?? []} colocados={ay.colocados} bloqueada={bloqueada}
           semilla={String(pregunta.id)} onResponder={onResponder} onRevisar={onRevisar} />
       )}
       {!tipoDesconocido && !opcionesInvalidas && ABIERTAS.includes(pregunta.tipo) && (
@@ -219,10 +219,10 @@ function barajar(n: number, semilla: string): number[] {
   return a;
 }
 
-export function Ordenar({ id, opciones, fijos, bloqueada, semilla, onResponder, onRevisar }: {
+export function Ordenar({ id, opciones, colocados, bloqueada, semilla, onResponder, onRevisar }: {
   id: string;
   opciones: string[];
-  fijos: { posicion: number; indice: number }[];
+  colocados: { posicion: number; indice: number }[];
   bloqueada: boolean;
   semilla: string;
   onResponder: (r: number[]) => void;
@@ -231,22 +231,20 @@ export function Ordenar({ id, opciones, fijos, bloqueada, semilla, onResponder, 
   const [orden, setOrden] = useState(() => barajar(opciones.length, semilla));
   const [arrastrando, setArrastrando] = useState<number | null>(null);
   const [anuncio, setAnuncio] = useState("");
-  const posFijas = new Set(fijos.map((f) => f.posicion));
-
   useEffect(() => {
-    if (!fijos.length) return;
+    if (!colocados.length) return;
     setOrden((o) => {
       const n = [...o];
-      for (const f of fijos) {
+      for (const f of colocados) {
         const actual = n.indexOf(f.indice);
         if (actual >= 0 && actual !== f.posicion) [n[actual], n[f.posicion]] = [n[f.posicion], n[actual]];
       }
       return n;
     });
-  }, [fijos]);
+  }, [colocados]);
 
   const mover = (de: number, a: number) => {
-    if (a < 0 || a >= orden.length || de === a || posFijas.has(de) || posFijas.has(a) || bloqueada) return;
+    if (a < 0 || a >= orden.length || de === a || bloqueada) return;
     const n = [...orden];
     const [x] = n.splice(de, 1);
     n.splice(a, 0, x);
@@ -263,16 +261,16 @@ export function Ordenar({ id, opciones, fijos, bloqueada, semilla, onResponder, 
       <p className="ayuda-campo" id="ordenar-instr">Arrastra los pasos o usa los botones ▲▼ (también Alt + flechas) para ordenarlos.</p>
       <ol className="orden-lista" aria-describedby="ordenar-instr">
         {orden.map((idx, i) => (
-          <li key={idx} className={`orden-item ${arrastrando === i ? "arrastrando" : ""} ${posFijas.has(i) ? "fijo" : ""}`}
-            draggable={!bloqueada && !posFijas.has(i)}
+          <li key={idx} className={`orden-item ${arrastrando === i ? "arrastrando" : ""}`}
+            draggable={!bloqueada}
             onDragStart={() => setArrastrando(i)} onDragEnd={() => setArrastrando(null)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); if (arrastrando !== null) mover(arrastrando, i); setArrastrando(null); }}
             onKeyDown={(e) => tecla(e, i)} data-testid="paso">
             <span className="num">{i + 1}</span>
-            <span className="texto">{opciones[idx]}{posFijas.has(i) ? " (fijado por la ayuda)" : ""}</span>
-            <button type="button" className="boton chico secundario" aria-label={`Subir «${opciones[idx]}»`} disabled={bloqueada || i === 0 || posFijas.has(i)} onClick={() => mover(i, i - 1)}>▲</button>
-            <button type="button" className="boton chico secundario" aria-label={`Bajar «${opciones[idx]}»`} disabled={bloqueada || i === orden.length - 1 || posFijas.has(i)} onClick={() => mover(i, i + 1)}>▼</button>
+            <span className="texto">{opciones[idx]}</span>
+            <button type="button" className="boton chico secundario" aria-label={`Subir «${opciones[idx]}»`} disabled={bloqueada || i === 0} onClick={() => mover(i, i - 1)}>▲</button>
+            <button type="button" className="boton chico secundario" aria-label={`Bajar «${opciones[idx]}»`} disabled={bloqueada || i === orden.length - 1} onClick={() => mover(i, i + 1)}>▼</button>
           </li>
         ))}
       </ol>

@@ -371,6 +371,9 @@ legend { font-family: var(--fuente-pixel); font-size: 11px; font-weight: normal;
 
 /* =========================================================================== Inicio: cursos y mapa */
 .cursos { display: grid; gap: 12px; grid-auto-flow: column; grid-auto-columns: minmax(180px, 220px); overflow-x: auto; padding: 4px 4px 12px; margin: 0 -4px 12px; scroll-snap-type: x mandatory; }
+.curso-item { position: relative; display: flex; flex-direction: column; scroll-snap-align: start; min-width: 0; }
+.curso-item .tarjeta-curso { flex: 1; }
+.curso-borrar { position: absolute; right: 7px; bottom: 7px; z-index: 3; }
 .tarjeta-curso {
   position: relative; display: flex; flex-direction: column; scroll-snap-align: start;
   min-height: 120px; padding: 0; text-align: left; font: inherit; color: var(--texto); cursor: pointer; text-decoration: none;

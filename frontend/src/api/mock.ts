@@ -560,11 +560,16 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
       return { id, estado: est, progreso: Math.round((t.pasos / (ESTADOS_TRABAJO.length - 1)) * 100), mensaje: `Paso ${t.pasos + 1} de ${ESTADOS_TRABAJO.length}`, error: null };
     },
     listarCursos: () =>
-      ok([...cursos.values()].map((c) => ({ id: c.id, titulo: c.titulo, estado: c.estado, tema: c.tema, creado: creados[String(c.id)] }))),
+      ok([...cursos.values()].filter((c) => c.estado !== "oculto").map((c) => ({ id: c.id, titulo: c.titulo, estado: c.estado, tema: c.tema, creado: creados[String(c.id)] }))),
     async curso(id) {
       const c = cursos.get(String(id));
-      if (!c) throw new ErrorApi(404, "Curso no encontrado.");
+      if (!c || c.estado === "oculto") throw new ErrorApi(404, "Curso no encontrado.");
       return clonar(c);
+    },
+    async borrarCurso(id) {
+      const c = cursos.get(String(id));
+      if (!c || c.estado === "oculto") throw new ErrorApi(404, "Curso no encontrado.");
+      c.estado = "oculto";
     },
     async editarPregunta(cid, pid, cambios) {
       const { n, i } = buscarPregunta(cid, pid);

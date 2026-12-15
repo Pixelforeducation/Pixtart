@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { PreguntaJugable } from "../api";
@@ -167,7 +167,7 @@ describe("Adjuntar foto en preguntas", () => {
 describe("Ordenar", () => {
   it("se puede reordenar con teclado (botones y Alt+flechas)", async () => {
     const onR = vi.fn();
-    render(<Ordenar id="orden" opciones={["A", "B", "C"]} fijos={[]} bloqueada={false} semilla="x" onResponder={onR} />);
+    render(<Ordenar id="orden" opciones={["A", "B", "C"]} colocados={[]} bloqueada={false} semilla="x" onResponder={onR} />);
     const u = userEvent.setup();
     const textos = () => screen.getAllByTestId("paso").map((li) => li.querySelector(".texto")!.textContent);
     const inicial = textos();
@@ -178,6 +178,24 @@ describe("Ordenar", () => {
     expect(textos()).toEqual(inicial);
     await u.click(screen.getByRole("button", { name: "Enviar respuesta" }));
     expect(onR).toHaveBeenCalledWith(expect.any(Array));
+  });
+
+  it("la pista coloca el paso correcto primero sin bloquearlo", async () => {
+    const onR = vi.fn();
+    const { rerender } = render(
+      <Ordenar id="orden" opciones={["A", "B", "C"]} colocados={[]} bloqueada={false} semilla="x" onResponder={onR} />,
+    );
+    const textos = () => screen.getAllByTestId("paso").map((li) => li.querySelector(".texto")!.textContent);
+    const correcto = "C";
+
+    rerender(
+      <Ordenar id="orden" opciones={["A", "B", "C"]} colocados={[{ posicion: 0, indice: 2 }]}
+        bloqueada={false} semilla="x" onResponder={onR} />,
+    );
+    await waitFor(() => expect(textos()[0]).toBe(correcto));
+
+    await userEvent.click(screen.getByRole("button", { name: `Bajar «${correcto}»` }));
+    expect(textos()).toEqual(["B", correcto, "A"]);
   });
 });
 

@@ -1,0 +1,446 @@
+{
+  "titulo": "Fuentes de datos",
+  "tema": "Fuentes de Datos — Otoño 2026 (ITAM)",
+  "secciones": [
+    {
+      "titulo": "Información de arranque",
+      "teoria": [
+        {
+          "id": "c-horario",
+          "titulo": "Horario y excepciones",
+          "en_una_frase": "Las sesiones ordinarias son martes y jueves de 19:00 a 20:30; hay dos excepciones de una hora.",
+          "por_que": "El horario define cuándo ocurre la clase y qué sesiones tienen una duración distinta. → El curso señala dos excepciones: el jueves 17 de septiembre y el jueves 1 de octubre, ambos de 19:00 a 20:00.",
+          "pasos": [
+            "Calendario → revisar días ordinarios → martes y jueves de 19:00 a 20:30.",
+            "Calendario → revisar excepciones → 17 de septiembre y 1 de octubre de 19:00 a 20:00.",
+            "Planificación → usar el horario indicado para cada sesión."
+          ],
+          "diagrama": "1 [Sesión ordinaria] → martes o jueves, 19:00–20:30\n2 [Excepción] → 17 de septiembre o 1 de octubre, 19:00–20:00",
+          "costo": "Se gana claridad sobre la duración de las sesiones; se paga la necesidad de recordar las dos excepciones.",
+          "trampas": [
+            "Las excepciones duran una hora, no una hora y media.",
+            "Los días ordinarios son martes y jueves."
+          ],
+          "respuesta_modelo": "Las sesiones ordinarias son los martes y jueves de 19:00 a 20:30. La duración cambia a una hora, de 19:00 a 20:00, en dos sesiones: el jueves 17 de septiembre y el jueves 1 de octubre.",
+          "ponte_a_prueba": [
+            "¿Qué duración tiene una sesión ordinaria?",
+            "¿Cuáles son las dos excepciones de horario?"
+          ],
+          "importancia": 8,
+          "minutos": 5
+        },
+        {
+          "id": "c-repositorio",
+          "titulo": "Repositorio como fuente del curso",
+          "en_una_frase": "El material vive en el repositorio público de GitHub y el sitio se construye desde ese repositorio.",
+          "por_que": "El curso necesita una fuente única y consultable. → GitHub contiene las notas, el material de apoyo, el calendario y las tareas; el sitio es otra vista de ese mismo contenido.",
+          "pasos": [
+            "Repositorio → almacenar el material del curso → GitHub conserva la fuente.",
+            "Push → actualizar el repositorio → el sitio se reconstruye.",
+            "Consulta → revisar el sitio o el repositorio → ambos representan el mismo contenido."
+          ],
+          "diagrama": "1 [Repositorio GitHub] → push → 2 [Sitio del curso]\n3 [Notas, apoyo, calendario y tareas] → están en el repositorio",
+          "costo": "Se gana una fuente pública y trazable; se requiere consultar el repositorio para encontrar el material y las tareas.",
+          "trampas": [
+            "El repositorio no es solamente una copia de respaldo: es la fuente.",
+            "El sitio se construye a partir del repositorio en cada push."
+          ],
+          "respuesta_modelo": "Todo el curso vive en el repositorio público https://github.com/raya-lucaria/fdd_o26. Ese repositorio contiene las notas, el material de apoyo, el calendario y las tareas. En cada push, el sitio se construye a partir de él, por lo que ambos muestran la misma información.",
+          "ponte_a_prueba": [
+            "¿Por qué el repositorio es la fuente y no solo una copia?",
+            "¿Qué contenido se encuentra en el repositorio?"
+          ],
+          "importancia": 9,
+          "minutos": 7
+        },
+        {
+          "id": "c-fechas",
+          "titulo": "Fechas académicas",
+          "en_una_frase": "El semestre comienza el 10 de agosto, termina el 2 de diciembre y tiene exámenes finales del 7 al 19 de diciembre.",
+          "por_que": "Las fechas académicas permiten anticipar descansos y períodos de evaluación. → El único día que quita una sesión a este curso es el martes 15 de septiembre.",
+          "pasos": [
+            "Inicio → 10 de agosto.",
+            "Durante el semestre → identificar los días de descanso.",
+            "Cierre → 2 de diciembre; exámenes finales del 7 al 19 de diciembre."
+          ],
+          "diagrama": "1 [10 agosto: inicio] → 2 [15 septiembre: asueto] → 3 [2 diciembre: fin] → 4 [7–19 diciembre: exámenes]",
+          "costo": "Se gana una visión del calendario; se paga la necesidad de distinguir fechas que afectan al curso de las que caen en lunes.",
+          "trampas": [
+            "El 15 de septiembre sí afecta al curso porque cae en martes.",
+            "Los descansos del 2 y 16 de noviembre caen en lunes y no afectan a las sesiones de martes y jueves."
+          ],
+          "respuesta_modelo": "El inicio de cursos es el 10 de agosto. El 15 de septiembre es asueto y elimina una sesión del martes. El fin de cursos es el 2 de diciembre y el período de exámenes finales va del 7 al 19 de diciembre.",
+          "ponte_a_prueba": [
+            "¿Qué fecha elimina una sesión del curso?",
+            "¿Cuándo terminan las clases y cuándo empiezan los finales?"
+          ],
+          "importancia": 8,
+          "minutos": 6
+        }
+      ],
+      "niveles": [
+        {
+          "titulo": "Horario y calendario",
+          "es_calentamiento": true,
+          "conceptos": [
+            "c-horario",
+            "c-fechas"
+          ],
+          "preguntas": [
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Cuál es el horario ordinario de las sesiones?",
+              "opciones": [
+                "Martes y jueves de 19:00 a 20:30",
+                "Lunes y miércoles de 19:00 a 20:30",
+                "Martes y jueves de 18:00 a 20:00"
+              ],
+              "respuesta": 0,
+              "explicacion": "La página indica sesiones los martes y jueves de 19:00 a 20:30.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Qué fecha corresponde a una excepción de una hora?",
+              "opciones": [
+                "jueves 17 de septiembre",
+                "martes 15 de septiembre",
+                "jueves 1 de noviembre"
+              ],
+              "respuesta": 0,
+              "explicacion": "El jueves 17 de septiembre es una excepción de 19:00 a 20:00.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "true_false",
+              "enunciado": "El 15 de septiembre es un asueto que elimina una sesión del curso.",
+              "respuesta": true,
+              "explicacion": "El 15 de septiembre cae en martes y es el único día que quita una sesión al curso.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "fill_text",
+              "enunciado": "Escribe la fecha de inicio de cursos indicada en la página.",
+              "respuesta": [
+                "10 de agosto",
+                "10 agosto"
+              ],
+              "explicacion": "La página señala el 10 de agosto como inicio de cursos.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            }
+          ]
+        },
+        {
+          "titulo": "Repositorio y entrega",
+          "conceptos": [
+            "c-repositorio"
+          ],
+          "preguntas": [
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Qué papel cumple el repositorio de GitHub?",
+              "opciones": [
+                "Es la fuente del curso",
+                "Solo guarda una copia de respaldo",
+                "Solo contiene los exámenes"
+              ],
+              "respuesta": 0,
+              "explicacion": "La página afirma que el repositorio es la fuente del curso.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "fill_text",
+              "enunciado": "Escribe la dirección del repositorio público del curso.",
+              "respuesta": [
+                "https://github.com/raya-lucaria/fdd_o26",
+                "github.com/raya-lucaria/fdd_o26"
+              ],
+              "explicacion": "La dirección indicada corresponde al repositorio público de Raya Lucaria.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "true_false",
+              "enunciado": "Desde la unidad 7 las tareas se entregan por pull request al repositorio.",
+              "respuesta": true,
+              "explicacion": "La página indica que desde la unidad 7 las tareas se entregan por pull request.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "open",
+              "enunciado": "Explica por qué el sitio del curso y el repositorio presentan la misma información.",
+              "respuesta": "El sitio se construye a partir del repositorio en cada push, por lo que el repositorio es la fuente y el sitio es otra forma de verla.",
+              "explicacion": "El repositorio es la fuente y el sitio se construye a partir de él.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Panorama del curso",
+      "teoria": [
+        {
+          "id": "c-pipeline",
+          "titulo": "Pipeline de datos",
+          "en_una_frase": "Un pipeline de datos distingue un flujo sostenible de un script que solo funcionó una vez.",
+          "por_que": "La materia necesita explicar cómo sostener el procesamiento de datos. → El curso presenta el pipeline como la base sobre la que se construye el resto del semestre.",
+          "pasos": [
+            "Definir el flujo de datos.",
+            "Separar las responsabilidades del proceso.",
+            "Construir un pipeline que pueda mantenerse y repetirse."
+          ],
+          "diagrama": "1 [Datos] → 2 [Proceso] → 3 [Resultado reproducible]",
+          "costo": "Se gana una visión sostenible del procesamiento; se paga la necesidad de pensar más allá de que un script funcione una vez.",
+          "trampas": [
+            "Un pipeline no es solo un script que funcionó una vez.",
+            "El curso usa el pipeline como base del resto del semestre."
+          ],
+          "respuesta_modelo": "El pipeline de datos es el tema que distingue un proceso sostenible de un script que funcionó una sola vez. El resto del semestre existe para sostener ese pipeline.",
+          "ponte_a_prueba": [
+            "¿Qué diferencia un pipeline de un script aislado?",
+            "¿Por qué el pipeline sostiene el resto del curso?"
+          ],
+          "importancia": 10,
+          "minutos": 8
+        },
+        {
+          "id": "c-stack-datos",
+          "titulo": "Herramientas del stack de datos",
+          "en_una_frase": "El curso recorre arquitectura, software libre, terminal, regex, Git, contenedores, Python, APIs y concurrencia.",
+          "por_que": "Trabajar con datos exige comprender la máquina, el software, las herramientas y la comunicación entre programas. → El temario organiza esos temas en unidades progresivas.",
+          "pasos": [
+            "Comprender arquitectura y sistemas operativos.",
+            "Usar terminal, expresiones regulares y Git.",
+            "Trabajar con contenedores, Python y APIs.",
+            "Analizar cómputo y concurrencia."
+          ],
+          "diagrama": "1 [Máquina y SO] → 2 [Terminal, regex y Git] → 3 [Contenedores, Python y APIs] → 4 [Cómputo y concurrencia]",
+          "costo": "Se gana una vista integrada del stack; se paga estudiar varias herramientas relacionadas.",
+          "trampas": [
+            "El curso no se limita a Python.",
+            "Git y GitHub forman una unidad separada de terminal y Bash."
+          ],
+          "respuesta_modelo": "El temario combina arquitectura, software libre y sistemas operativos, terminal y Bash, expresiones regulares, Git y GitHub, contenedores, Python, APIs y cómputo y concurrencia.",
+          "ponte_a_prueba": [
+            "¿Qué unidades aparecen antes de Python?",
+            "¿Qué unidad trata la comunicación entre programas por red?"
+          ],
+          "importancia": 9,
+          "minutos": 10
+        },
+        {
+          "id": "c-proyectos",
+          "titulo": "Proyectos y evaluación práctica",
+          "en_una_frase": "El curso termina con dos proyectos presentados en persona: una página personal y un proyecto final con demo.",
+          "por_que": "El aprendizaje necesita una aplicación visible y defendible. → La unidad de proyectos reúne una página personal en GitHub Pages y un proyecto final con demostración.",
+          "pasos": [
+            "Crear una página personal en GitHub Pages.",
+            "Desarrollar el proyecto final.",
+            "Presentar ambos proyectos en persona con una demo."
+          ],
+          "diagrama": "1 [Página personal] → 2 [Proyecto final] → 3 [Presentación y demo]",
+          "costo": "Se gana evidencia práctica del aprendizaje; se paga preparar y presentar dos proyectos.",
+          "trampas": [
+            "El proyecto final incluye una demo.",
+            "Los proyectos se presentan en persona."
+          ],
+          "respuesta_modelo": "La unidad de proyectos propone dos trabajos: una página personal en GitHub Pages y un proyecto final. Ambos se presentan en persona, y el proyecto final incluye una demostración.",
+          "ponte_a_prueba": [
+            "¿Dónde se publica la página personal?",
+            "¿Qué debe incluir la presentación del proyecto final?"
+          ],
+          "importancia": 8,
+          "minutos": 7
+        }
+      ],
+      "niveles": [
+        {
+          "titulo": "Fundamentos del curso",
+          "es_calentamiento": true,
+          "conceptos": [
+            "c-pipeline"
+          ],
+          "preguntas": [
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Qué distingue a un pipeline de datos según el resumen del curso?",
+              "opciones": [
+                "Un proceso sostenible, no solo un script que funcionó una vez",
+                "Una página web sin procesamiento",
+                "Una lista de fechas académicas"
+              ],
+              "respuesta": 0,
+              "explicacion": "La página describe el pipeline como aquello que separa un proceso sostenible de un script que funcionó una vez.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "true_false",
+              "enunciado": "El resto del semestre existe para sostener el pipeline de datos.",
+              "respuesta": true,
+              "explicacion": "El resumen de la unidad indica que el resto del semestre existe para sostener el pipeline.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "fill_text",
+              "enunciado": "¿Qué unidad introduce el curso como punto de entrada y explica qué es un pipeline de datos?",
+              "respuesta": [
+                "Introducción",
+                "introduccion"
+              ],
+              "explicacion": "La unidad 1 se titula Introducción.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "open",
+              "enunciado": "Explica con tus palabras por qué el pipeline es la base del resto del semestre.",
+              "respuesta": "Porque el curso desarrolla las herramientas y conceptos necesarios para construir y sostener un flujo de datos, no solo para ejecutar un script una vez.",
+              "explicacion": "El resumen relaciona el pipeline con la continuidad y sostenibilidad del trabajo del semestre.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            }
+          ]
+        },
+        {
+          "titulo": "Tecnologías y herramientas",
+          "conceptos": [
+            "c-stack-datos"
+          ],
+          "preguntas": [
+            {
+              "tipo": "ordering",
+              "enunciado": "Ordena estas unidades según su aparición en el índice del curso.",
+              "opciones": [
+                "Arquitectura",
+                "Terminal y Bash",
+                "Contenedores",
+                "APIs"
+              ],
+              "respuesta": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "explicacion": "El índice presenta Arquitectura, Terminal y Bash, Contenedores y APIs en ese orden.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Qué unidad explica cómo un programa pide datos a otro por la red?",
+              "opciones": [
+                "APIs",
+                "Regex",
+                "Arquitectura"
+              ],
+              "respuesta": 0,
+              "explicacion": "La unidad 10 se titula APIs y trata peticiones HTTP, métodos, códigos y REST.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Qué unidad aborda el uso de expresiones regulares desde cero?",
+              "opciones": [
+                "Regex",
+                "Python",
+                "Proyectos"
+              ],
+              "respuesta": 0,
+              "explicacion": "La unidad 6 se titula Regex y presenta lectura, escritura y depuración con grep.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "true_false",
+              "enunciado": "La unidad de Python incluye ambientes con uv, funcionamiento interno de Python y selección del stack mediante mediciones.",
+              "respuesta": true,
+              "explicacion": "Ese es el contenido indicado para la unidad 9.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            }
+          ]
+        },
+        {
+          "titulo": "Proyectos finales",
+          "conceptos": [
+            "c-proyectos"
+          ],
+          "preguntas": [
+            {
+              "tipo": "multiple_choice",
+              "enunciado": "¿Cuál es uno de los dos proyectos finales del curso?",
+              "opciones": [
+                "Una página personal en GitHub Pages",
+                "Una instalación de hardware",
+                "Un examen escrito sin presentación"
+              ],
+              "respuesta": 0,
+              "explicacion": "La unidad de proyectos incluye una página personal en GitHub Pages.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "fill_text",
+              "enunciado": "¿Qué elemento acompaña al proyecto final durante su presentación?",
+              "respuesta": [
+                "demo",
+                "demostración"
+              ],
+              "explicacion": "La página indica que el proyecto final se presenta con una demo.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "true_false",
+              "enunciado": "Los dos proyectos se presentan en persona.",
+              "respuesta": true,
+              "explicacion": "La página indica que ambos proyectos se presentan en persona.",
+              "dificultad": 1,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            },
+            {
+              "tipo": "open",
+              "enunciado": "Describe los dos proyectos que se presentan al final del curso.",
+              "respuesta": "Una página personal en GitHub Pages y un proyecto final presentado en persona con una demo.",
+              "explicacion": "La unidad de proyectos contiene esos dos trabajos.",
+              "dificultad": 2,
+              "fuente_pagina": 1,
+              "fuente_documento": "https://rayalucaria.org/fdd_o26/index.html"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

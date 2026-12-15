@@ -22,6 +22,7 @@ export interface Api {
   trabajo(id: Id): Promise<T.Trabajo>;
   listarCursos(): Promise<T.CursoResumen[]>;
   curso(id: Id): Promise<T.Curso>;
+  borrarCurso(id: Id): Promise<void>;
   editarPregunta(cursoId: Id, pid: Id, cambios: T.PreguntaEditable): Promise<T.Pregunta>;
   borrarPregunta(cursoId: Id, pid: Id): Promise<void>;
   regenerarPregunta(cursoId: Id, pid: Id, instruccion?: string): Promise<{ trabajo_id: Id }>;
@@ -129,6 +130,7 @@ export const apiHttp: Api = {
   trabajo: (id) => pedir("GET", `/trabajos/${id}`),
   listarCursos: () => pedir("GET", "/cursos"),
   curso: (id) => pedir("GET", `/cursos/${id}`),
+  borrarCurso: (id) => pedir("DELETE", `/cursos/${id}`),
   editarPregunta: (c, p, cambios) => pedir("PATCH", `/cursos/${c}/preguntas/${p}`, cambios),
   borrarPregunta: (c, p) => pedir("DELETE", `/cursos/${c}/preguntas/${p}`),
   regenerarPregunta: (c, p, instruccion) =>

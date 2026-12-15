@@ -225,10 +225,10 @@ def ayuda_para(
 ) -> dict[str, Any] | None:
     """La ayuda que da una mascota de `rareza` para `pregunta`, o None si no ayuda.
 
-    `ya_dadas`: índices ya eliminados (MC) o posiciones ya fijadas (ordering), para no repetir.
+    `ya_dadas`: índices ya eliminados (MC) o posiciones ya colocadas (ordering), para no repetir.
     - común: solo MC/VF, elimina una opción incorrecta.
     - rara: MC/VF elimina una; fill revela una parte; numeric da un intervalo que contiene la
-      respuesta; ordering fija un paso. Nada en open/math/proof.
+      respuesta; ordering coloca el primer paso correcto. Nada en open/math/proof.
     - legendaria: todo lo anterior y en open/math/proof `{"tipo": "pista_ia"}` (la capa de API
       pide la pista al LLM con la key BYOK o, sin key, usa la pista escrita).
     """
@@ -291,11 +291,9 @@ def _fijar_paso(
     p: Pregunta, rng: random.Random, ya_dadas: frozenset[int]
 ) -> dict[str, Any] | None:
     orden = list(p.respuesta)
-    libres = [i for i in range(len(orden)) if i not in ya_dadas]
-    if len(libres) <= 1:
+    if not orden or 0 in ya_dadas:
         return None
-    pos = rng.choice(libres)
-    return {"tipo": "fijar_paso", "posicion": pos, "elemento": orden[pos]}
+    return {"tipo": "fijar_paso", "posicion": 0, "elemento": orden[0]}
 
 
 def usar_ayuda(

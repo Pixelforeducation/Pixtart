@@ -305,13 +305,12 @@ def test_numeric_cero():
     assert a["min"] < 0 < a["max"]
 
 
-def test_rara_ordering_fija_un_paso():
+def test_rara_ordering_coloca_el_primer_paso_correcto():
     a = m.ayuda_para(ORD, Rareza.RARA, random.Random(0))
     assert a["tipo"] == "fijar_paso"
+    assert a["posicion"] == 0
     assert ORD.respuesta[a["posicion"]] == a["elemento"]
-    b = m.ayuda_para(ORD, Rareza.RARA, random.Random(0), ya_dadas=frozenset({0, 1}))
-    assert b["posicion"] in {2, 3}
-    assert m.ayuda_para(ORD, Rareza.RARA, random.Random(0), ya_dadas=frozenset({0, 1, 2})) is None
+    assert m.ayuda_para(ORD, Rareza.RARA, random.Random(0), ya_dadas=frozenset({0})) is None
 
 
 @pytest.mark.parametrize("p", [OPEN, MATH, PROOF])
