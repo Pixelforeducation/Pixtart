@@ -136,6 +136,7 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 - Las preguntas inválidas no aparecen al jugar. Revisa la lista de problemas de cada una antes de publicar.
 - La teoría admite hasta 60 conceptos por sección y 20 por nivel. Un nivel que cita un concepto que no
   está en la teoría de su sección, o un `id` repetido, hace que la importación se rechace con el motivo.
+- Ejemplo completo para importar o para enseñarle a tu LLM la forma: `cursos/sistemas-operativos.json`.
 - Tus apuntes en formato de tarjetas (como una página de estudio con `article.concept` y un banco de
   preguntas) se convierten sin LLM: `python scripts/curso_desde_estudio.py pagina.html curso.json`.
 

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { aConfig, CrearCurso, PLANTILLAS_CURSO, validarCurso, type FormCurso } from "../pages/CrearCurso";
+import { aConfig, CrearCurso, validarCurso, type FormCurso } from "../pages/CrearCurso";
 import { crearMock } from "../api/mock";
 import { agregarPdfs, MAX_PDF } from "../lib/pdfs";
 import { renderCon } from "./utils";
@@ -51,22 +51,15 @@ describe("validarCurso / aConfig", () => {
 });
 
 describe("CrearCurso", () => {
-  it("prepara instrucciones y tipos desde cada plantilla", async () => {
+  it("ya no ofrece plantillas de tipos e instrucciones (las quitó el autor, 2026-12-15)", async () => {
     renderCon(<CrearCurso />, { ruta: "/crear", patron: "/crear" });
-    const u = userEvent.setup();
     await waitFor(() => expect(screen.getByRole("button", { name: "Crear curso" })).toBeEnabled());
-
-    await u.click(screen.getByRole("button", { name: "Usar Probabilidad" }));
-    expect(screen.getByLabelText("Título (opcional)")).toHaveValue("Probabilidad");
-    expect(screen.getByLabelText("Numérica")).toBeChecked();
-    expect(screen.getByLabelText("Abierta (incluye problemas matemáticos y demostraciones)")).toBeChecked();
-    expect(screen.getByLabelText("Completar texto")).toBeChecked();
-    expect(screen.getByLabelText("Instrucciones para la IA (opcional)")).toHaveValue(PLANTILLAS_CURSO[0].instrucciones);
-
-    await u.click(screen.getByRole("button", { name: "Usar Sistemas Operativos" }));
-    expect(screen.getByLabelText("Numérica")).not.toBeChecked();
-    expect(screen.getByLabelText("Abierta (incluye problemas matemáticos y demostraciones)")).not.toBeChecked();
-    expect(screen.getByLabelText("Completar código")).toBeChecked();
+    expect(screen.queryByText("Plantillas de tipos e instrucciones")).toBeNull();
+    expect(screen.queryByText(/Elige una para completar el título/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Usar / })).toBeNull();
+    // El formulario sigue arrancando vacío, con la mezcla de tipos por defecto.
+    expect(screen.getByLabelText("Título (opcional)")).toHaveValue("");
+    expect(screen.getByLabelText("Instrucciones para la IA (opcional)")).toHaveValue("");
   });
 
   it("sin key muestra aviso con enlace a Ajustes y deshabilita crear", async () => {

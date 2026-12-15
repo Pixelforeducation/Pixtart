@@ -64,6 +64,13 @@ recomendada no es una decisión hasta que el autor la aprueba.
   descarta y el curso sigue. Los saltos de línea de la teoría se respetan (diagrama en `<pre>`).
   Respuesta modelo de 5 a 8 líneas, como en el repositorio (antes el prompt decía 3 a 5).
 
+## D-2026-12-15-02 · Sin plantillas de tipos e instrucciones en «Crear curso»
+- **Aprobó:** el autor («delete this section… the one of plantilla y tipo de instrucciones»,
+  2026-12-15).
+- **Decisión:** se quitan los botones «Usar Probabilidad / Fuentes / Sistemas Operativos» y
+  `PLANTILLAS_CURSO`. El formulario arranca vacío con la mezcla de tipos por defecto. La prueba
+  `crearCurso.test.tsx` ahora comprueba que la sección no aparece.
+
 ## Abiertas (no aplicar hasta que el autor decida)
 
 | ID | Pregunta | Recomendación |

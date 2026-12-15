@@ -50,24 +50,6 @@ export function validarCurso(pdfs: File[], f: FormCurso): Record<string, string>
 /** Tipos marcados al abrir el formulario: una mezcla variada (antes solo opción múltiple y V/F). */
 export const TIPOS_POR_DEFECTO: TipoPregunta[] = ["multiple_choice", "true_false", "fill_text", "ordering"];
 
-export const PLANTILLAS_CURSO = [
-  {
-    titulo: "Probabilidad",
-    tipos: ["numeric", "open", "fill_text"] as TipoPregunta[],
-    instrucciones: "Evita los ejercicios de convergencia y desigualdades. Prioriza los atajos y propiedades útiles para resolver los ejercicios de las listas adjuntas.",
-  },
-  {
-    titulo: "Fuentes",
-    tipos: ["multiple_choice", "true_false", "fill_text", "fill_code", "ordering"] as TipoPregunta[],
-    instrucciones: "Usa los PDFs de contenido adjuntos. Organiza los temas siguiendo las divisiones que aparezcan en esos documentos y crea preguntas originales para comprobar que se entienden las fuentes.",
-  },
-  {
-    titulo: "Sistemas Operativos",
-    tipos: ["multiple_choice", "true_false", "fill_text", "fill_code", "ordering"] as TipoPregunta[],
-    instrucciones: "Evita preguntas sobre años o datos numéricos muy específicos. Enfócate en que pueda aprender y memorizar los conceptos de sistemas operativos y sus funcionalidades.",
-  },
-] as const;
-
 export function aConfig(f: FormCurso): ConfigCurso {
   const tiempos: Partial<Record<TipoPregunta, number>> = {};
   for (const t of f.tipos) {
@@ -183,25 +165,6 @@ export function CrearCurso() {
   return (
     <>
       <h1>Crear curso desde tus PDFs</h1>
-      <fieldset className="panel">
-        <legend>Plantillas de tipos e instrucciones</legend>
-        <p className="ayuda-campo">Elige una para completar el título, los tipos de pregunta y las instrucciones. Después agrega los PDFs de contenido.</p>
-        <div className="fila" style={{ flexWrap: "wrap" }}>
-          {PLANTILLAS_CURSO.map((plantilla) => (
-            <button key={plantilla.titulo} type="button" className="boton secundario"
-              onClick={() => setF((actual) => ({
-                ...actual,
-                titulo: plantilla.titulo,
-                tipos: [...plantilla.tipos],
-                instrucciones: plantilla.instrucciones,
-                repaso: actual.repaso || "leitner",
-                minutos: plantilla.tipos.includes("open") ? { open: "15" } : {},
-              }))}>
-              Usar {plantilla.titulo}
-            </button>
-          ))}
-        </div>
-      </fieldset>
       {import.meta.env.VITE_MOCK === "1" && (
         <p className="aviso" role="status">
           Modo simulado: no se usa Anthropic y no se lee el contenido de los PDFs. Los cursos importados solo duran mientras esta sesión siga abierta; usa el backend normal para guardarlos.

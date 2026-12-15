@@ -10,6 +10,16 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+## 2026-12-15 · Curso de SO en JSON con la plantilla completa; sin plantillas en «Crear curso»
+
+- `cursos/sistemas-operativos.json` (325 KB, 4 secciones, 35 conceptos, 200 preguntas), generado por
+  `scripts/curso_so_harness.py`: parte de la conversión ya verificada y agrega diagramas en texto
+  numerados como los pasos (antes eran una frase sacada del SVG; 14 conceptos no tenían) y 33
+  analogías con «dónde se rompe». Las preguntas no cambian (prueba compara con la base).
+- Quitada la sección «Plantillas de tipos e instrucciones» de «Crear curso» (D-2026-12-15-02).
+- Pruebas: `test_curso_so_harness.py` (al día con el script, plantilla, preguntas idénticas,
+  importación por la API con 200 válidas); `crearCurso.test.tsx` comprueba que ya no hay plantillas.
+
 ## 2026-12-15 · Plantilla de teoría en el harness y teoría generada por la IA (F-019)
 
 - Nuevo `harness/courses/THEORY.md`: la plantilla del repositorio de estudio del autor (CLAUDE.md

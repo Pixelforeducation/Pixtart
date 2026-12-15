@@ -79,6 +79,11 @@ examen, temporizador y to-do. Pixtart ya tiene su propia motivación (mascota, X
 | Generar con la IA de la app (F-019) | La **misma llamada** que genera las preguntas de un nivel devuelve de 1 a 3 conceptos; sin llamadas extra | Tolerante: el concepto que no cumple `ConceptoTeoria` se descarta y el curso sigue. El esquema de la llamada no lleva topes a propósito: un tope roto invalidaba la llamada entera y el curso acababa en error |
 | Convertir la página de estudio (`scripts/curso_desde_estudio.py`) | Lee las tarjetas `article.concept` y el banco de preguntas sin LLM | `match` y `multi` no existen en el juego y se omiten |
 
+Ejemplo completo: `cursos/sistemas-operativos.json` (35 conceptos, 200 preguntas), listo para
+importar. Lo genera `scripts/curso_so_harness.py` a partir de la conversión anterior y le agrega
+lo que la página trae como SVG o no trae: diagramas en texto numerados como los pasos y analogías
+con dónde se rompen. Prueba: `backend/tests/test_curso_so_harness.py`.
+
 En la generación con IA, el servidor pone la clave del concepto (`n<sección>.<nivel>-<k>`), única en
 el curso y estable entre reintentos; los conceptos se guardan en la misma transacción que las
 preguntas de su nivel, así que un reintento no los duplica. El nivel final de cada sección no tiene
