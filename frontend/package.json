@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:mock": "VITE_MOCK=1 vite",
     "dev:mock:maxeada": "vite --mode mock-maxeada",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc -p tsconfig.build.json --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest",
     "typecheck": "tsc --noEmit"

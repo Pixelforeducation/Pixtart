@@ -20,7 +20,11 @@ paso "4/6 Tipos del frontend (tsc)"
 paso "5/6 Tests del frontend (vitest, una pasada)"
 ( cd "$RAIZ/frontend" && npx vitest run )
 
-paso "6/6 Build del frontend"
-( cd "$RAIZ/frontend" && npx vite build --logLevel warn )
+paso "6/6 Build del frontend (copia aislada, como en Docker: sin acceso a harness/)"
+AISLADA="$(mktemp -d)"
+trap 'rm -rf "$AISLADA"' EXIT
+( cd "$RAIZ/frontend" && tar --exclude=node_modules --exclude=dist -cf - . ) | tar -xf - -C "$AISLADA"
+ln -s "$RAIZ/frontend/node_modules" "$AISLADA/node_modules"
+( cd "$AISLADA" && npm run --silent build -- --logLevel warn )
 
 printf '\nverificar: TODO EN VERDE\n'
