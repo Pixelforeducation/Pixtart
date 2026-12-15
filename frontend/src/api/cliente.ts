@@ -29,6 +29,8 @@ export interface Api {
 
   estado(): Promise<T.Estado>;
   camino(cursoId: Id): Promise<T.Camino>;
+  /** F-018: `GET /cursos/{id}/teoria` → teoría por sección y concepto. */
+  teoria(cursoId: Id): Promise<T.TeoriaCurso>;
   iniciarNivel(nivelId: Id): Promise<T.IntentoIniciado>;
   responder(intentoId: Id, e: { pregunta_id: Id; respuesta: T.RespuestaPregunta | null; tiempo_ms: number }): Promise<T.ResultadoRespuesta>;
   revisarRespuesta(intentoId: Id, preguntaId: Id, respuesta: string, imagen: File): Promise<{ retroalimentacion: string }>;
@@ -135,6 +137,7 @@ export const apiHttp: Api = {
 
   estado: () => pedir("GET", "/juego/estado"),
   camino: (c) => pedir("GET", `/juego/cursos/${c}/camino`),
+  teoria: (c) => pedir("GET", `/cursos/${c}/teoria`),
   iniciarNivel: (n) => pedir("POST", `/juego/niveles/${n}/iniciar`),
   responder: (i, e) => pedir("POST", `/juego/intentos/${i}/responder`, e),
   revisarRespuesta: (i, pregunta_id, respuesta, imagen) => {

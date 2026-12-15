@@ -155,6 +155,29 @@ export interface NodoCamino {
   estado: EstadoNodo;
   tipo: TipoNodo;
 }
+/** F-018: un concepto de teoría (texto plano; la UI nunca lo interpreta como HTML). */
+export interface ConceptoTeoria {
+  id: string;
+  titulo: string;
+  en_una_frase: string;
+  por_que: string;
+  analogia: string;
+  pasos: string[];
+  diagrama: string;
+  costo: string;
+  trampas: string[];
+  respuesta_modelo: string;
+  ponte_a_prueba: string[];
+  importancia?: number | null;
+  minutos?: number | null;
+  /** Niveles que muestran este concepto antes de jugar. */
+  niveles: (number | string)[];
+}
+export interface TeoriaCurso {
+  curso_id: number | string;
+  secciones: { seccion_id: number | string; titulo: string; conceptos: ConceptoTeoria[] }[];
+}
+
 export interface Camino {
   secciones: { id: number | string; titulo: string; niveles: NodoCamino[] }[];
 }

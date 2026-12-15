@@ -595,6 +595,17 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
       revisarRevivir();
       return clonar(estado);
     },
+    async teoria(cid) {
+      const c = cursos.get(String(cid));
+      if (!c) throw new ErrorApi(404, "Curso no encontrado.");
+      return clonar({
+        curso_id: c.id,
+        secciones: c.secciones.map((s, i) => ({
+          seccion_id: s.id, titulo: s.titulo,
+          conceptos: String(cid) === "1" && i === 0 ? [conceptoEjemplo(101)] : [],
+        })),
+      });
+    },
     async camino(cid) {
       const c = cursos.get(String(cid));
       if (!c) throw new ErrorApi(404, "Curso no encontrado.");
@@ -664,7 +675,10 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
       const q = it.preguntas.find((x) => String(x.id) === String(e.pregunta_id));
       if (!q) throw new ErrorApi(404, "Pregunta no encontrada.");
       revisarRevivir();
-      const correcta = corregir(q, e.respuesta);
+      // Como el servidor: sin respuesta o pasado el límite (+0.5 s, BUG-011) es tiempo agotado.
+      const limite = (q.tiempo_s ?? 45) + 0.5;
+      const tiempoAgotado = e.respuesta === null || (e.tiempo_ms ?? 0) / 1000 > limite;
+      const correcta = !tiempoAgotado && corregir(q, e.respuesta);
       if (correcta) it.aciertos++;
       else {
         it.fallos++;
@@ -701,7 +715,7 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
         ec.consumidoMs = 0;
         ec.ayudasAntes = m?.ayudas_restantes_nivel ?? 0;
       }
-      return clonar({ correcta, tiempo_agotado: false, respuesta_correcta: q.respuesta, explicacion: q.explicacion, vidas: estado.vidas, mascota: estado.mascota, xp_ganada: xp, mascota_evento });
+      return clonar({ correcta, tiempo_agotado: tiempoAgotado, respuesta_correcta: q.respuesta, explicacion: q.explicacion, vidas: estado.vidas, mascota: estado.mascota, xp_ganada: xp, mascota_evento });
     },
     async revisarRespuesta(_iid, _preguntaId, _respuesta, _imagen) {
       return { retroalimentacion: "Revisión de demostración: compara tu procedimiento con la explicación." };
@@ -873,4 +887,24 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
     },
   };
   return Object.assign(api, { _datos: { cursos, estado } });
+}
+
+/** F-018: concepto de ejemplo del curso simulado (se muestra antes del nivel «Cloroplastos»). */
+export function conceptoEjemplo(nivel: number | string): T.ConceptoTeoria {
+  return {
+    id: "c-cloroplasto",
+    titulo: "El cloroplasto",
+    en_una_frase: "Es el orgánulo donde ocurre la fotosíntesis: capta luz con clorofila y fabrica azúcar.",
+    por_que: "Las plantas necesitan convertir la luz en energía química que puedan guardar.",
+    analogia: "",
+    pasos: ["La clorofila absorbe luz.", "Se rompe el agua y se libera oxígeno.", "Se fija CO2 en el ciclo de Calvin."],
+    diagrama: "Tilacoides (fase luminosa) → estroma (ciclo de Calvin)",
+    costo: "Solo funciona con luz; de noche la planta respira.",
+    trampas: ["El oxígeno viene del agua, no del CO2."],
+    respuesta_modelo: "El cloroplasto capta luz en los tilacoides y fija CO2 en el estroma.",
+    ponte_a_prueba: ["¿De dónde sale el oxígeno?"],
+    importancia: 8,
+    minutos: 10,
+    niveles: [nivel],
+  };
 }

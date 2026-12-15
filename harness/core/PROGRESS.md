@@ -10,6 +10,19 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+## 2026-12-14 · Teoría antes de jugar (F-018) y tiempo agotado
+
+- Tiempo agotado (reporte del autor): **no se reprodujo**. Navegador contra Docker: a los 17 s se
+  envía `respuesta: null`, la caja sale roja «Se acabó el tiempo» y se pierde una vida; en el
+  nivel final, «El monstruo te golpea». Nueva matriz `tiempoAgotado.test.tsx` (sin tocar nada,
+  con la correcta seleccionada sin enviar, marca de progreso). El modo simulado ya devuelve
+  `tiempo_agotado`. La mascota decía «No pasa nada» aunque cuesta vida: ahora «Cuenta como error».
+- Teoría: esquema (`teoria` por sección, `conceptos` por nivel), tabla `conceptos_teoria`,
+  `GET /cursos/{id}/teoria`, panel al tocar el nivel y botón por sección. 422 con el motivo.
+- `scripts/curso_desde_estudio.py` convierte la página de estudio de SO del autor: 35 conceptos,
+  200 preguntas (33 `match`/`multi` omitidas), sembrado y publicado en la cuenta de prueba.
+- `make verify`: harness OK, ruff OK, pytest 871, tsc OK, vitest 25 archivos / 246, build OK.
+
 ## 2026-12-14 · Base de Neon movida a Virginia
 
 - Proyecto nuevo `spring-glitter-98232679` (`aws-us-east-1`, Postgres 18). El de Sydney

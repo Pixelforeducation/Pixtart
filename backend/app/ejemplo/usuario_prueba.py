@@ -23,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import service as auth
-from app.ejemplo import curso_regex
+from app.ejemplo import curso_regex, curso_so
 from app.game import paletas as pal
 from app.game import recompensas as rc
 from app.game.mascota import Mascota, VIDAS_MAX
@@ -88,6 +88,7 @@ def preparar(
     )
     j.guardar()
     curso_regex.sembrar(db, correo)
+    curso_so.sembrar(db, correo)  # con teoría (F-018)
     return usuario
 
 

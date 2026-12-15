@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import type { Camino, CofreAbierto, CursoResumen, EtapaMascota, Equipo, NodoCamino } from "../api";
+import type { Camino, CofreAbierto, ConceptoTeoria, CursoResumen, EtapaMascota, Equipo, NodoCamino, TeoriaCurso } from "../api";
+import { PanelTeoria } from "../components/PanelTeoria";
 import { useApi, useEstadoJuego } from "../contexto";
 import { Candado } from "../components/Iconos";
 import { nombreItem } from "../components/ItemIcono";
@@ -104,8 +105,14 @@ function Nodo({ n, i, previo, cerca, actores, onTocar, refActual }: {
   );
 }
 
-export function CaminoVista({ camino, cursoId, onCofre, actores = { tier: 1 } }: { camino: Camino; cursoId: string | number; onCofre: (n: NodoCamino) => void; actores?: Actores }) {
+export function CaminoVista({ camino, cursoId, onCofre, actores = { tier: 1 }, teoria = null }: { camino: Camino; cursoId: string | number; onCofre: (n: NodoCamino) => void; actores?: Actores; teoria?: TeoriaCurso | null }) {
   const nav = useNavigate();
+  // F-018: la teoría que se despliega al tocar un nivel (o el botón «Teoría» de una sección).
+  const [leyendo, setLeyendo] = useState<{ titulo: string; conceptos: ConceptoTeoria[]; ruta?: string } | null>(null);
+  const conceptosDeNivel = (id: NodoCamino["id"]) =>
+    (teoria?.secciones ?? []).flatMap((s) => s.conceptos).filter((c) => c.niveles.some((n) => String(n) === String(id)));
+  const conceptosDeSeccion = (id: string | number) =>
+    teoria?.secciones.find((s) => String(s.seccion_id) === String(id))?.conceptos ?? [];
   const int = useIntensidad();
   const actual = useRef<HTMLButtonElement>(null);
   const [pista, setPista] = useState<Pista>(null);
@@ -148,6 +155,8 @@ export function CaminoVista({ camino, cursoId, onCofre, actores = { tier: 1 } }:
     if (tipo === "cofre") { if (n.estado !== "completado") { sonar("cofre"); onCofre(n); } return; }
     sonar("nodo");
     const ruta = tipo === "final" ? `/final/${n.id}?curso=${cursoId}` : `/jugar/${n.id}?curso=${cursoId}`;
+    const conceptos = tipo === "final" ? [] : conceptosDeNivel(n.id);
+    if (conceptos.length) { setLeyendo({ titulo: n.titulo, conceptos, ruta }); return; }
     if (int === 0) nav(ruta);
     else setTimeout(() => nav(ruta), 200);
   };
@@ -183,6 +192,12 @@ export function CaminoVista({ camino, cursoId, onCofre, actores = { tier: 1 } }:
                 <span className="casi">¡Te falta{faltan > 1 ? "n" : ""} {faltan} para el cofre!</span>
               )}
               {hechos === jugables.length && jugables.length > 0 && <span className="casi listo">¡Sección dominada!</span>}
+              {conceptosDeSeccion(s.id).length > 0 && (
+                <button type="button" className="boton chico secundario boton-teoria"
+                  onClick={() => setLeyendo({ titulo: `Sección: ${s.titulo}`, conceptos: conceptosDeSeccion(s.id) })}>
+                  📖 Teoría ({conceptosDeSeccion(s.id).length})
+                </button>
+              )}
             </header>
             <div className="mapa" style={{ height: alto }}>
               <svg className="sendero" viewBox={`0 0 ${ANCHO} ${alto}`} width={ANCHO} height={alto} aria-hidden="true">
@@ -201,6 +216,11 @@ export function CaminoVista({ camino, cursoId, onCofre, actores = { tier: 1 } }:
         );
       })}
       {pista && <p key={pista.id + pista.txt} className="pista-camino" role="status">{pista.txt}</p>}
+      {leyendo && (
+        <PanelTeoria cursoId={cursoId} titulo={leyendo.titulo} conceptos={leyendo.conceptos}
+          onCerrar={() => setLeyendo(null)}
+          onJugar={leyendo.ruta ? () => { const r = leyendo.ruta!; setLeyendo(null); nav(r); } : undefined} />
+      )}
     </div>
   );
 }
@@ -324,6 +344,16 @@ export function Inicio() {
     api.camino(elegido).then(setCamino).catch((e) => setError(mensajeError(e)));
   }, [api, elegido]);
 
+  // F-018: la teoría es opcional; si no carga, el camino funciona igual (los niveles entran directo).
+  const [teoria, setTeoria] = useState<TeoriaCurso | null>(null);
+  useEffect(() => {
+    if (!elegido) return;
+    let vivo = true;
+    setTeoria(null);
+    api.teoria(elegido).then((t) => { if (vivo) setTeoria(t); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [api, elegido]);
+
   const abrirCofre = async (n: NodoCamino) => {
     try {
       setCofre(await api.abrirCofre(n.id));
@@ -381,7 +411,7 @@ export function Inicio() {
       {error && <p className="error" role="alert">{error}</p>}
       {cofre && <DialogoCofre cofre={cofre} onCerrar={() => setCofre(null)} />}
       {elegido && !camino && !error && <p className="placa">Cargando camino…</p>}
-      {elegido && camino && <CaminoVista camino={camino} cursoId={elegido} onCofre={abrirCofre} actores={{ tier, especie, equipo: estado?.equipo ?? null, etapa: estado?.mascota?.etapa }} />}
+      {elegido && camino && <CaminoVista camino={camino} cursoId={elegido} onCofre={abrirCofre} teoria={teoria} actores={{ tier, especie, equipo: estado?.equipo ?? null, etapa: estado?.mascota?.etapa }} />}
     </Escena>
   );
 }

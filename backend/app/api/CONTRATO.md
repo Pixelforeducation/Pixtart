@@ -204,3 +204,22 @@ ALTER TABLE juego_estado ADD COLUMN IF NOT EXISTS extras JSON;
 `extras` = `{minimo_aprobar, equipo: {arma, armadura, ropa}, evoluciones: {mascota_id interno: {xp,
 racha_sin_ayuda}}}` (NULL en filas viejas = valores por defecto). La pausa, `aprobado`, `reintento`,
 `xp_ganada`, `ayuda_pedida` y `vida_perdida` se guardan dentro del JSON `juego_intentos.preguntas`.
+
+## Teoría v0.4 (F-018)
+
+`POST /cursos/importar` acepta en cada sección `teoria: ConceptoTeoria[]` (≤ 60) y en cada nivel
+`conceptos: string[]` (≤ 20, ids de la teoría de **su** sección). Esquema exacto:
+`harness/schemas/curso-v1.schema.json`. Errores de teoría → 422 con el motivo en `detail`.
+
+`GET /cursos/{curso_id}/teoria` (solo el dueño; si no, 404):
+
+```json
+{"curso_id": "…", "secciones": [{"seccion_id": "…", "titulo": "…", "conceptos": [
+  {"id": "c-buddy", "titulo": "…", "en_una_frase": "…", "por_que": "", "analogia": "",
+   "pasos": [], "diagrama": "", "costo": "", "trampas": [], "respuesta_modelo": "",
+   "ponte_a_prueba": [], "importancia": 7, "minutos": 20, "niveles": ["<nivel_id>"]}]}]}
+```
+
+Secciones y conceptos en su orden del curso; `niveles` son los niveles que muestran el concepto.
+Todo el texto es dato plano.
+

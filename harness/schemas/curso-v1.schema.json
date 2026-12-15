@@ -3,6 +3,118 @@
   "$id": "https://pixtart.local/schemas/curso-v1.schema.json",
   "description": "Curso para importar en Pixtart (POST /api/cursos/importar). Generado desde backend/app/pipeline/esquemas.py; reglas de cada tipo en harness/courses/QUESTION-TYPES.md.",
   "$defs": {
+    "ConceptoTeoria": {
+      "additionalProperties": false,
+      "description": "Un concepto de teoría (F-018). Plantilla del repositorio de estudio de SO del autor.\n\nTodo es texto plano: la UI lo muestra como texto, nunca como HTML.",
+      "properties": {
+        "id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "titulo": {
+          "maxLength": 200,
+          "title": "Titulo",
+          "type": "string"
+        },
+        "en_una_frase": {
+          "maxLength": 800,
+          "title": "En Una Frase",
+          "type": "string"
+        },
+        "por_que": {
+          "default": "",
+          "maxLength": 3000,
+          "title": "Por Que",
+          "type": "string"
+        },
+        "analogia": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Analogia",
+          "type": "string"
+        },
+        "pasos": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 15,
+          "title": "Pasos",
+          "type": "array"
+        },
+        "diagrama": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Diagrama",
+          "type": "string"
+        },
+        "costo": {
+          "default": "",
+          "maxLength": 3000,
+          "title": "Costo",
+          "type": "string"
+        },
+        "trampas": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Trampas",
+          "type": "array"
+        },
+        "respuesta_modelo": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Respuesta Modelo",
+          "type": "string"
+        },
+        "ponte_a_prueba": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Ponte A Prueba",
+          "type": "array"
+        },
+        "importancia": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Importancia"
+        },
+        "minutos": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutos"
+        }
+      },
+      "required": [
+        "id",
+        "titulo",
+        "en_una_frase"
+      ],
+      "title": "ConceptoTeoria",
+      "type": "object"
+    },
     "NivelImportado": {
       "additionalProperties": false,
       "properties": {
@@ -15,6 +127,14 @@
           "default": false,
           "title": "Es Calentamiento",
           "type": "boolean"
+        },
+        "conceptos": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Conceptos",
+          "type": "array"
         },
         "preguntas": {
           "items": {
@@ -174,6 +294,14 @@
           "maxItems": 30,
           "minItems": 1,
           "title": "Niveles",
+          "type": "array"
+        },
+        "teoria": {
+          "items": {
+            "$ref": "#/$defs/ConceptoTeoria"
+          },
+          "maxItems": 60,
+          "title": "Teoria",
           "type": "array"
         }
       },

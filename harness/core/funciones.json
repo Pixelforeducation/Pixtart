@@ -213,6 +213,22 @@
       ],
       "pasa": false,
       "evidencia": ""
+    },
+    {
+      "id": "F-018",
+      "prioridad": 1,
+      "categoria": "teoria",
+      "descripcion": "Teoría por concepto (plantilla del repositorio de estudio del autor) que se despliega al tocar el nivel actual; botón «Teoría» por sección; texto plano; curso de Sistemas Operativos sembrado en la cuenta de prueba.",
+      "pasos": [
+        "Esquema teoria/conceptos + 422 con motivo",
+        "Tabla conceptos_teoria y GET /cursos/{id}/teoria",
+        "Panel en el camino",
+        "Fixtures y guía del LLM",
+        "Convertidor scripts/curso_desde_estudio.py",
+        "make verify"
+      ],
+      "pasa": true,
+      "evidencia": "backend/tests/test_teoria.py, test_esquema_curso.py (ida y vuelta de la teoría; fixtures con-teoria y 3 inválidos; curso de SO de 200 preguntas con clave correcta), test_curso_desde_estudio.py, test_usuario_prueba.py; frontend/src/test/teoria.test.tsx (7). Mutación: cortar el vínculo concepto→nivel hace fallar 4 pruebas. make verify 2026-12-14: 871 + 246 en verde."
     }
   ]
 }

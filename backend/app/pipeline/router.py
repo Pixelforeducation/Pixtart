@@ -10,7 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.models.cursos import Curso, Documento, Nivel, Pregunta, Seccion, Trabajo, nuevo_id
+from app.models.cursos import (
+    ConceptoTeoria,
+    Curso,
+    Documento,
+    Pregunta,
+    Trabajo,
+    nuevo_id,
+)
 from app.pipeline import servicio
 from app.pipeline.dependencias import obtener_almacen, usuario_actual
 from app.pipeline.esquemas import (
@@ -243,45 +250,7 @@ def importar_curso(
         raise HTTPException(422, "El curso debe incluir al menos una pregunta.")
     if len(preguntas) > 200:
         raise HTTPException(422, "El curso puede incluir como máximo 200 preguntas.")
-    tipos = list(dict.fromkeys(p.tipo for p in preguntas))
-    curso = Curso(
-        usuario_id=usuario.id,
-        titulo=cuerpo.titulo.strip(),
-        tema=cuerpo.tema.strip(),
-        config={
-            "titulo": cuerpo.titulo.strip(),
-            "num_preguntas": len(preguntas),
-            "dificultad": 3,
-            "tipos": tipos,
-            "instrucciones": "",
-            "repaso": "leitner",
-            "final_n": 10,
-            "final_g": 70,
-        },
-    )
-    for i, seccion in enumerate(cuerpo.secciones):
-        entidad_seccion = Seccion(titulo=seccion.titulo.strip(), orden=i)
-        for j, nivel in enumerate(seccion.niveles):
-            entidad_nivel = Nivel(
-                titulo=nivel.titulo.strip(),
-                orden=j,
-                es_calentamiento=nivel.es_calentamiento,
-                es_final=False,
-                resumen="",
-            )
-            for k, pregunta in enumerate(nivel.preguntas):
-                datos = pregunta.model_dump(exclude_none=True)
-                if pregunta.tipo == "numeric":
-                    datos.setdefault("tolerancia", 0)
-                datos["tiempo_s"] = pregunta.tiempo_s or servicio.tiempo_por_defecto(
-                    pregunta.tipo, pregunta.dificultad, pregunta.enunciado
-                )
-                entidad_nivel.preguntas.append(Pregunta(orden=k, **datos))
-            entidad_seccion.niveles.append(entidad_nivel)
-        curso.secciones.append(entidad_seccion)
-    db.add(curso)
-    db.flush()
-    servicio.validar_curso(db, curso)
+    curso = servicio.importar(db, usuario.id, cuerpo)
     return {"curso_id": curso.id}
 
 
@@ -313,6 +282,26 @@ def listar_cursos(usuario=Depends(usuario_actual), db: Session = Depends(get_db)
 @router.get("/cursos/{curso_id}")
 def ver_curso(curso_id: str, usuario=Depends(usuario_actual), db: Session = Depends(get_db)):
     return _curso_json(_curso_de(db, usuario, curso_id))
+
+
+@router.get("/cursos/{curso_id}/teoria")
+def ver_teoria(curso_id: str, usuario=Depends(usuario_actual), db: Session = Depends(get_db)):
+    """Teoría del curso por sección y concepto (F-018). Texto plano: la UI no lo interpreta."""
+    curso = _curso_de(db, usuario, curso_id)
+    filas = db.scalars(
+        select(ConceptoTeoria).where(ConceptoTeoria.curso_id == curso.id).order_by(ConceptoTeoria.orden)
+    ).all()
+    por_seccion: dict[str, list[dict]] = {}
+    for f in filas:
+        por_seccion.setdefault(f.seccion_id, []).append({"id": f.clave, **f.datos, "niveles": list(f.niveles or [])})
+    secciones = sorted(curso.secciones, key=lambda x: x.orden)
+    return {
+        "curso_id": curso.id,
+        "secciones": [
+            {"seccion_id": s.id, "titulo": s.titulo, "conceptos": por_seccion.get(s.id, [])}
+            for s in secciones
+        ],
+    }
 
 
 @router.patch("/cursos/{curso_id}/preguntas/{pregunta_id}")

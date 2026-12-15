@@ -25,10 +25,28 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 >   "secciones": [
 >     {
 >       "titulo": "Nombre de sección",
+>       "teoria": [
+>         {
+>           "id": "c-nombre-corto",
+>           "titulo": "Nombre del concepto",
+>           "en_una_frase": "Qué es, en una oración de 25 palabras o menos.",
+>           "por_que": "Qué problema resuelve; qué pasaría sin él.",
+>           "analogia": "Una comparación cotidiana (opcional).",
+>           "pasos": ["Paso 1 → efecto", "Paso 2 → efecto"],
+>           "diagrama": "Diagrama descrito en texto: cajas y flechas con →",
+>           "costo": "Qué se gana y qué se paga; contra qué alternativa.",
+>           "trampas": ["Error típico de examen y por qué está mal"],
+>           "respuesta_modelo": "Respuesta de examen en 3 a 5 líneas.",
+>           "ponte_a_prueba": ["Pregunta para recordar sin mirar"],
+>           "importancia": 8,
+>           "minutos": 20
+>         }
+>       ],
 >       "niveles": [
 >         {
 >           "titulo": "Nombre del nivel",
 >           "es_calentamiento": true,
+>           "conceptos": ["c-nombre-corto"],
 >           "preguntas": [
 >             {
 >               "tipo": "multiple_choice",
@@ -77,6 +95,14 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 > confirma que coincide con `respuesta`; para `multiple_choice`, confirma que el índice apunta a la
 > opción correcta contando desde 0.
 >
+> **Teoría (opcional, recomendada).** En cada sección, `teoria` lista los conceptos que el jugador
+> lee antes de jugar, con la plantilla de arriba: primero `en_una_frase`, luego por qué existe, pasos,
+> diagrama en texto, costo, trampas, respuesta modelo y preguntas para ponerse a prueba. Solo `id`,
+> `titulo` y `en_una_frase` son obligatorios; omite un campo antes que rellenarlo con relleno. Escribe
+> texto plano: sin HTML ni Markdown. Cada `id` es único en todo el curso (letras, números, `-`, `_`, `.`).
+> En cada nivel, `conceptos` nombra los `id` de la teoría **de su misma sección** que ese nivel practica;
+> el juego los muestra al tocar el nivel. Las preguntas de un nivel deben poder responderse con su teoría.
+>
 > Respeta estas preferencias: [tipos de pregunta, cantidad, nivel y restricciones del usuario].
 
 ## Límites y revisión
@@ -90,6 +116,10 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 - El importador admite un máximo de 200 preguntas por curso, 30 secciones, 30 niveles por sección y 5 MB
   por archivo.
 - Las preguntas inválidas no aparecen al jugar. Revisa la lista de problemas de cada una antes de publicar.
+- La teoría admite hasta 60 conceptos por sección y 20 por nivel. Un nivel que cita un concepto que no
+  está en la teoría de su sección, o un `id` repetido, hace que la importación se rechace con el motivo.
+- Tus apuntes en formato de tarjetas (como una página de estudio con `article.concept` y un banco de
+  preguntas) se convierten sin LLM: `python scripts/curso_desde_estudio.py pagina.html curso.json`.
 
 ## Para mantenedores
 

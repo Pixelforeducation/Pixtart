@@ -26,6 +26,15 @@ async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:
         loc = [str(x) for x in e.get("loc", ()) if x not in ("body", "query", "path")]
         campos.append(".".join(loc) or "petición")
     detalle = "Revisa estos campos: " + ", ".join(dict.fromkeys(campos)) + "."
+    # Los mensajes de nuestros propios validadores explican qué falla (p. ej. un nivel que cita un
+    # concepto de teoría inexistente); los demás errores no se detallan para no repetir valores.
+    motivos = [
+        str(e.get("msg", "")).removeprefix("Value error, ")
+        for e in exc.errors()
+        if e.get("type") == "value_error"
+    ]
+    if motivos:
+        detalle += " " + " ".join(dict.fromkeys(m.rstrip(".") + "." for m in motivos))
     return JSONResponse(status_code=422, content={"detail": detalle, "campos": campos})
 
 

@@ -1,0 +1,87 @@
+{
+ "titulo": "Fixture: curso con teoría",
+ "tema": "Memoria",
+ "secciones": [
+  {
+   "titulo": "Asignación",
+   "teoria": [
+    {
+     "id": "c-buddy",
+     "titulo": "Algoritmo buddy",
+     "en_una_frase": "Algoritmo buddy en una frase.",
+     "por_que": "El DMA necesita memoria contigua.",
+     "pasos": [
+      "Se redondea a 2^k.",
+      "Se divide a la mitad."
+     ],
+     "diagrama": "64 → 32 + 32 → 16 + 16",
+     "costo": "Rápido, pero con fragmentación interna.",
+     "trampas": [
+      "No es el asignador de slab."
+     ],
+     "respuesta_modelo": "Linux asigna marcos con buddy.",
+     "ponte_a_prueba": [
+      "¿Por qué solo se fusionan los compañeros?"
+     ],
+     "importancia": 7,
+     "minutos": 20
+    },
+    {
+     "id": "c-slab",
+     "titulo": "Asignador slab",
+     "en_una_frase": "Asignador slab en una frase."
+    }
+   ],
+   "niveles": [
+    {
+     "titulo": "Buddy",
+     "conceptos": [
+      "c-buddy"
+     ],
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "El buddy fusiona solo bloques compañeros.",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    },
+    {
+     "titulo": "Ambos",
+     "conceptos": [
+      "c-buddy",
+      "c-slab"
+     ],
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "Slab y buddy son lo mismo.",
+       "respuesta": false,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titulo": "Sin teoría",
+   "niveles": [
+    {
+     "titulo": "Repaso",
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "¿1 + 1 = 2?",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

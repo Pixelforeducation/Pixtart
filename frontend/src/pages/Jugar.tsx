@@ -65,7 +65,7 @@ const BIEN = ["¡Así se hace!", "¡Exacto!", "¡Brillante!", "¡Lo tienes!", "�
 const RACHA = ["¡Imparable!", "¡Qué racha!", "¡Estás en llamas!", "¡Sigue así!"];
 const MAL = ["Mira la correcta: así se aprende.", "Tranquilo, de los errores se aprende.", "Buen intento, sigamos.", "¡Ánimo! La próxima es tuya."];
 const CASI = ["¡Casi! Estuviste muy cerca.", "¡Uf, por poquito!", "¡Casi casi! Ya casi la tienes."];
-const TIEMPO = "¡Se acabó el tiempo! No pasa nada.";
+const TIEMPO = "¡Se acabó el tiempo! Cuenta como error; mira la correcta.";
 
 /** Estado reconstruido al retomar una partida pausada (v0.3): primera sin responder, marcas, aciertos y XP. */
 export function restaurarProgreso(preguntas: PreguntaJugable[], prog: ProgresoReanudado) {

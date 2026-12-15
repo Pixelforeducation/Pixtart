@@ -40,6 +40,20 @@ recomendada no es una decisión hasta que el autor la aprueba.
 - **Decisión:** repetir `responder` sobre la misma pregunta devuelve el primer veredicto
   (`repetida: true`) en lugar de 409.
 
+## D-2026-12-14-06 · Teoría por concepto antes de jugar (F-018)
+- **Aprobó:** el autor («implementa un apartado para teoría… que se despliegue al hacerle click al
+  botón actual de cada curso», 2026-12-14).
+- **Decisión:** el curso trae `teoria` por sección (plantilla del repositorio de estudio del autor:
+  en una frase, por qué, pasos, diagrama en texto, costo, trampas, respuesta modelo, ponte a
+  prueba) y cada nivel cita `conceptos` de su sección. Al tocar un nivel con teoría se abre el
+  panel y «¡Jugar el nivel!» entra; sin teoría, entra directo como antes. Cada sección con teoría
+  tiene su botón «Teoría». «Lo domino» vive en el navegador (`localStorage`), no en el servidor.
+- **Reglas:** la teoría es texto plano (la UI nunca la interpreta como HTML); un concepto de otra
+  sección o un `id` repetido rechaza la importación con el motivo (422). Si la teoría no carga, el
+  camino funciona igual.
+- **Fuente:** `scripts/curso_desde_estudio.py` convierte la página de estudio y su banco sin LLM;
+  `match` y `multi` no existen en el juego y se omiten.
+
 ## Abiertas (no aplicar hasta que el autor decida)
 
 | ID | Pregunta | Recomendación |
