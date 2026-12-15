@@ -1,0 +1,229 @@
+"""Oráculo de corrección: una respuesta correcta nunca se califica como incorrecta.
+
+Ver `harness/quality/TEST-STRATEGY.md` (regla O1) y `harness/quality/BUG-REGISTRY.md`.
+
+- Ida y vuelta: cada pregunta del curso de ejemplo, ya barajada como se guarda, respondida con
+  su propia clave, es CORRECTA; y cada opción distinta de la clave es INCORRECTA.
+- De punta a punta: el mismo curso, jugado por la API real con la clave guardada en la base,
+  recibe `correcta: true` en todas las preguntas de todos los niveles.
+- Los bugs confirmados quedan como `xfail(strict=True)`: el test pasa a fallar cuando alguien
+  arregla el bug sin actualizar el registro.
+"""
+
+import random
+from datetime import UTC, datetime
+
+import pytest
+from fastapi import Request
+
+from app.auth.deps import usuario_actual
+from app.ejemplo.curso_regex import CURSO, FINALES, crear_curso
+from app.game.correccion import Correccion, corregir
+from app.game.tipos import TIPOS_ABIERTOS, Pregunta, TipoPregunta
+from app.main import app
+from app.models.cursos import Pregunta as PreguntaDB
+from app.models.usuarios import Usuario
+from app.pipeline.barajado import barajar
+from app.play import deps
+
+T0 = datetime(2026, 12, 14, 15, 0, tzinfo=UTC)
+T = TipoPregunta
+
+
+def _originales() -> list[dict]:
+    """Preguntas tal como las escribió el autor, ANTES de barajar: la fuente independiente."""
+    todas = [d for _, niveles in CURSO for _, _, ps in niveles for d in ps]
+    return todas + [d for _, ps in FINALES for d in ps]
+
+
+def _preguntas_ejemplo() -> list[dict]:
+    return [barajar(d) for d in _originales()]
+
+
+ORIGINAL_POR_ENUNCIADO = {d["enunciado"]: d for d in _originales()}
+
+
+def _texto_correcto(d: dict):
+    """Lo que el autor quiso que fuera correcto, en texto (no en índices)."""
+    if d["tipo"] == "multiple_choice":
+        return d["opciones"][d["respuesta"]]
+    if d["tipo"] == "ordering":
+        return [d["opciones"][i] for i in d["respuesta"]]
+    return d["respuesta"]
+
+
+def _respuesta_humana(tipo: str, enunciado: str, opciones: list[str] | None):
+    """Responde como una persona: busca en las opciones que VE el texto correcto del autor."""
+    correcto = _texto_correcto(ORIGINAL_POR_ENUNCIADO[enunciado])
+    if tipo == "multiple_choice":
+        return opciones.index(correcto)
+    if tipo == "ordering":
+        return [opciones.index(t) for t in correcto]
+    if tipo in ("fill_text", "fill_code"):
+        return correcto[0]
+    return correcto
+
+
+def _modelo(d: dict) -> Pregunta:
+    return Pregunta(
+        id="x",
+        tipo=T(d["tipo"]),
+        enunciado=d["enunciado"],
+        respuesta=d["respuesta"],
+        opciones=tuple(d.get("opciones") or ()),
+        tolerancia=d.get("tolerancia"),
+    )
+
+
+CERRADAS = [d for d in _preguntas_ejemplo() if T(d["tipo"]) not in TIPOS_ABIERTOS]
+
+
+def test_el_curso_de_ejemplo_cubre_todos_los_tipos_cerrados():
+    cubiertos = {T(d["tipo"]) for d in CERRADAS}
+    assert cubiertos == {T(t) for t in T if T(t) not in TIPOS_ABIERTOS}
+
+
+def test_los_enunciados_del_ejemplo_son_unicos():
+    assert len(ORIGINAL_POR_ENUNCIADO) == len(_originales())
+
+
+@pytest.mark.parametrize("d", _originales(), ids=lambda d: d["enunciado"][:40])
+def test_barajar_conserva_lo_que_es_correcto(d):
+    b = barajar(d)
+    assert _texto_correcto(b) == _texto_correcto(d)
+    assert sorted(b.get("opciones") or []) == sorted(d.get("opciones") or [])
+
+
+@pytest.mark.parametrize("d", CERRADAS, ids=lambda d: d["enunciado"][:40])
+def test_la_respuesta_humana_se_califica_correcta(d):
+    p = _modelo(d)
+    humana = _respuesta_humana(d["tipo"], d["enunciado"], d.get("opciones"))
+    assert corregir(p, humana) is Correccion.CORRECTA
+
+
+@pytest.mark.parametrize("d", CERRADAS, ids=lambda d: d["enunciado"][:40])
+def test_la_clave_guardada_se_califica_correcta(d):
+    p = _modelo(d)
+    if p.tipo in (T.FILL_TEXT, T.FILL_CODE):
+        for aceptada in d["respuesta"]:  # cada variante aceptada, no solo la primera
+            assert corregir(p, aceptada) is Correccion.CORRECTA, aceptada
+            assert corregir(p, f"  {aceptada} ") is Correccion.CORRECTA  # espacios de sobra
+    else:
+        assert corregir(p, d["respuesta"]) is Correccion.CORRECTA
+
+
+@pytest.mark.parametrize("d", CERRADAS, ids=lambda d: d["enunciado"][:40])
+def test_una_respuesta_distinta_de_la_clave_es_incorrecta(d):
+    p = _modelo(d)
+    if p.tipo is T.MULTIPLE_CHOICE:
+        for i in range(len(p.opciones)):
+            if i != p.respuesta:
+                assert corregir(p, i) is Correccion.INCORRECTA
+    elif p.tipo is T.TRUE_FALSE:
+        assert corregir(p, not p.respuesta) is Correccion.INCORRECTA
+    elif p.tipo is T.ORDERING:
+        invertida = list(reversed(p.respuesta))
+        if invertida != list(p.respuesta):
+            assert corregir(p, invertida) is Correccion.INCORRECTA
+    elif p.tipo is T.NUMERIC:
+        fuera = float(p.respuesta) + float(p.tolerancia or 0) + 1
+        assert corregir(p, fuera) is Correccion.INCORRECTA
+    else:
+        assert corregir(p, "respuesta-que-no-existe-123") is Correccion.INCORRECTA
+
+
+@pytest.mark.parametrize(
+    ("valor", "escrito"),
+    [(3.5, "3.5"), (3.5, "3,5"), (3.5, " 3.5 "), (-2, "-2"), (1000, 1000), (0.3, 0.1 + 0.2)],
+)
+def test_numerica_acepta_formas_equivalentes(valor, escrito):
+    p = Pregunta(id="n", tipo=T.NUMERIC, enunciado="e", respuesta=valor)
+    assert corregir(p, escrito) is Correccion.CORRECTA
+
+
+def test_texto_tolera_nfd_nbsp_y_mayusculas():
+    p = Pregunta(id="t", tipo=T.FILL_TEXT, enunciado="e", respuesta=["París"])
+    for escrito in ["parís", "París ", "PARÍS"]:
+        assert corregir(p, escrito) is Correccion.CORRECTA, repr(escrito)
+
+
+# ---- Bugs confirmados (BUG-REGISTRY). Quitar el xfail en el mismo commit que el arreglo. ----
+
+
+@pytest.mark.xfail(strict=True, reason="BUG-004: el signo menos tipográfico (U+2212) no se acepta")
+def test_bug_004_menos_tipografico():
+    p = Pregunta(id="n", tipo=T.NUMERIC, enunciado="e", respuesta=-2)
+    assert corregir(p, "−2") is Correccion.CORRECTA
+
+
+@pytest.mark.xfail(strict=True, reason="BUG-003: un carácter invisible (U+200B) hace fallar")
+def test_bug_003_caracter_invisible():
+    p = Pregunta(id="t", tipo=T.FILL_TEXT, enunciado="e", respuesta=["París"])
+    assert corregir(p, "Par​ís") is Correccion.CORRECTA
+
+
+@pytest.mark.xfail(strict=True, reason="BUG-003: el apóstrofo tipográfico de iOS (’) no se acepta")
+def test_bug_003_apostrofo_tipografico():
+    p = Pregunta(id="t", tipo=T.FILL_TEXT, enunciado="e", respuesta=["it's"])
+    assert corregir(p, "it’s") is Correccion.CORRECTA
+
+
+# ---- De punta a punta por la API ----
+
+
+@pytest.fixture
+def jugador(client, db):
+    u = Usuario(correo="oraculo@x.com", hash_contrasena="x", fecha_nacimiento=T0.date())
+    db.add(u)
+    db.commit()
+
+    def usuario_test(request: Request) -> Usuario:
+        return db.get(Usuario, request.headers["x-usuario"])
+
+    app.dependency_overrides[usuario_actual] = usuario_test
+    app.dependency_overrides[deps.ahora] = lambda: T0
+    app.dependency_overrides[deps.rng] = lambda: random.Random(7)
+    return {"u": u, "h": {"x-usuario": u.id}}
+
+
+def test_jugar_todo_el_curso_con_la_clave_siempre_es_correcto(client, db, jugador):
+    curso = crear_curso(db, jugador["u"].id)
+    h = jugador["h"]
+    respondidas = 0
+    for _ in range(200):  # cota: cada vuelta completa al menos un nivel
+        camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=h)
+        assert camino.status_code == 200, camino.text
+        pendientes = [
+            n
+            for s in camino.json()["secciones"]
+            for n in s["niveles"]
+            if n["tipo"] != "cofre" and n["estado"] in ("actual", "disponible")
+        ]
+        if not pendientes:
+            break
+        nivel = pendientes[0]
+        ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=h)
+        assert ini.status_code == 200, ini.text
+        ini = ini.json()
+        for servida in ini["preguntas"]:
+            guardada = db.get(PreguntaDB, servida["id"])
+            assert servida.get("opciones") == guardada.opciones  # lo que ve el jugador
+            if guardada.tipo in {str(t) for t in TIPOS_ABIERTOS}:
+                respuesta = {"autoevaluacion": True}
+            else:  # independiente de la clave guardada: texto del autor, opciones servidas
+                respuesta = _respuesta_humana(
+                    guardada.tipo, servida["enunciado"], servida.get("opciones")
+                )
+            r = client.post(
+                f"/api/juego/intentos/{ini['intento_id']}/responder",
+                json={"pregunta_id": servida["id"], "respuesta": respuesta, "tiempo_ms": 1000},
+                headers=h,
+            )
+            assert r.status_code == 200, r.text
+            assert r.json()["correcta"] is True, (guardada.tipo, guardada.enunciado)
+            respondidas += 1
+        fin = client.post(f"/api/juego/intentos/{ini['intento_id']}/terminar", headers=h)
+        assert fin.status_code == 200, fin.text
+    else:
+        pytest.fail("el camino no terminó: algún nivel no se completa")
+    assert respondidas >= len(CERRADAS)

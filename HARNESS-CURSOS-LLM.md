@@ -48,7 +48,7 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 > }
 > ```
 >
-> Crea de 5 a 200 preguntas, distribuidas en secciones y niveles. Alterna los tipos permitidos según mi pedido:
+> Crea de 1 a 200 preguntas (recomendado: al menos 5), distribuidas en secciones y niveles. Alterna los tipos permitidos según mi pedido:
 > `multiple_choice`, `true_false`, `fill_text`, `fill_code`, `numeric`, `ordering`, `open`,
 > `math_problem`, `proof`.
 >
@@ -59,6 +59,23 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 > para cada pregunta, `dificultad` de 1 a 5 y opciones cuando el tipo lo requiere. `tiempo_s`,
 > `pista`, `fuente_pagina` y `fuente_documento` son opcionales. No generes los campos `id`, `valida` o
 > `problemas`: Pixtart los calcula.
+>
+> Pixtart califica las respuestas de forma automática y estricta. Para que una respuesta correcta
+> nunca se marque como incorrecta:
+>
+> - En `fill_text`, lista todas las variantes aceptables: con y sin acento si no cambia el
+>   significado, sin punto final. Ejemplo: `["París", "Paris"]`.
+> - En `fill_code`, incluye cada forma razonable de espaciado y de comillas. Ejemplo:
+>   `["x = 1", "x=1"]`.
+> - En `numeric`, escribe el número sin separador de miles, agrega `tolerancia` si hay redondeo y
+>   pide en el enunciado el formato esperado (por ejemplo, «escribe 0.5, no 1/2»).
+> - En `multiple_choice` y `ordering`, no repitas textos; los distractores deben ser falsos según
+>   la fuente, no ambiguos.
+> - Si una pregunta admite dos interpretaciones válidas, reescríbela o usa `open`.
+>
+> Antes de entregar, revisa cada pregunta: resuelve tú mismo el enunciado sin ver la respuesta y
+> confirma que coincide con `respuesta`; para `multiple_choice`, confirma que el índice apunta a la
+> opción correcta contando desde 0.
 >
 > Respeta estas preferencias: [tipos de pregunta, cantidad, nivel y restricciones del usuario].
 
@@ -72,3 +89,9 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
   al LLM de Pixtart.
 - El importador admite un máximo de 200 preguntas por curso, 30 secciones, 30 niveles por sección y 5 MB
   por archivo.
+- Las preguntas inválidas no aparecen al jugar. Revisa la lista de problemas de cada una antes de publicar.
+
+## Para mantenedores
+
+Reglas de calificación de cada tipo y política de variantes: `harness/courses/QUESTION-TYPES.md`.
+Si cambias el prompt de arriba, cambia también ese archivo y corre `make verify`.

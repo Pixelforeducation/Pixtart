@@ -1,0 +1,113 @@
+{
+  "$comentario": "Lista de funciones verificables. Solo se cambia 'pasa' (a true con 'evidencia') o se agregan entradas nuevas. Nunca se borran ni se reescriben entradas para que pasen. Lo valida scripts/harness_check.py.",
+  "funciones": [
+    {
+      "id": "F-001",
+      "prioridad": 1,
+      "categoria": "pruebas",
+      "descripcion": "Oráculo de corrección en backend: toda clave del curso de ejemplo se califica correcta por la función pura y por la API de punta a punta, respondiendo por texto del autor.",
+      "pasos": ["make verify", "Romper a propósito el remapeo de barajado.py y ver fallar el oráculo", "git checkout -- backend/app/pipeline/barajado.py"],
+      "pasa": true,
+      "evidencia": "backend/tests/test_oraculo_correccion.py; mutación probada el 2026-12-14 (15 fallos al quitar el remapeo)"
+    },
+    {
+      "id": "F-002",
+      "prioridad": 1,
+      "categoria": "pruebas",
+      "descripcion": "Oráculo de interfaz: la numérica envía el valor que el jugador escribió y el color sale del veredicto del servidor.",
+      "pasos": ["make verify"],
+      "pasa": true,
+      "evidencia": "frontend/src/test/oraculo.test.tsx"
+    },
+    {
+      "id": "F-003",
+      "prioridad": 1,
+      "categoria": "harness",
+      "descripcion": "Un solo comando verifica todo sin credenciales de IA: lint, tests de backend y frontend, tipos, build y coherencia del harness.",
+      "pasos": ["make verify", "o bien: bash scripts/verificar.sh"],
+      "pasa": true,
+      "evidencia": "scripts/verificar.sh; salida en harness/core/PROGRESS.md (2026-12-14)"
+    },
+    {
+      "id": "F-004",
+      "prioridad": 1,
+      "categoria": "harness",
+      "descripcion": "El harness se valida solo: enlaces a archivos existen, cada bug confirmado nombra una prueba que existe, y esta lista tiene la forma correcta.",
+      "pasos": ["python3 scripts/harness_check.py"],
+      "pasa": true,
+      "evidencia": "scripts/harness_check.py y backend/tests/test_harness.py"
+    },
+    {
+      "id": "F-005",
+      "prioridad": 2,
+      "categoria": "correccion",
+      "descripcion": "BUG-003: caracteres invisibles y apóstrofo tipográfico no rechazan respuestas correctas.",
+      "pasos": ["Quitar xfail de test_bug_003_*", "Arreglar normalizar()", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-006",
+      "prioridad": 2,
+      "categoria": "correccion",
+      "descripcion": "BUG-004: el signo menos tipográfico se acepta en numéricas (backend y frontend).",
+      "pasos": ["Quitar xfail de test_bug_004_menos_tipografico", "Arreglar _a_numero y Numerica", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-007",
+      "prioridad": 2,
+      "categoria": "interfaz",
+      "descripcion": "SOS-001: confirmar o descartar el doble envío; si se confirma, un solo POST por respuesta y ningún error en rojo junto a un acierto.",
+      "pasos": ["Test de Jugar con API lenta y dos disparos", "Guarda con useRef", "Servidor idempotente", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-008",
+      "prioridad": 2,
+      "categoria": "interfaz",
+      "descripcion": "SOS-002: una respuesta dentro del tiempo visible nunca se marca como agotada (pausa, pestaña en segundo plano).",
+      "pasos": ["Test con reloj falso", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-009",
+      "prioridad": 3,
+      "categoria": "correccion",
+      "descripcion": "Decidir P10, P11 y P12 y arreglar BUG-001, BUG-002 y BUG-005 con sus pruebas.",
+      "pasos": ["Decisión del autor en harness/core/DECISIONS.md", "Tests primero", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-010",
+      "prioridad": 3,
+      "categoria": "pruebas",
+      "descripcion": "De punta a punta en navegador (Playwright): jugar un nivel completo respondiendo bien no muestra ningún error ni color de error.",
+      "pasos": ["Agregar Playwright con justificación en un ADR", "Escenario con backend real y curso de ejemplo", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-011",
+      "prioridad": 3,
+      "categoria": "cursos",
+      "descripcion": "Esquema JSON del curso generado desde los modelos Pydantic, con fixtures válidos e inválidos y un test de sincronía.",
+      "pasos": ["harness/schemas/curso-v1.schema.json", "harness/fixtures/", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    },
+    {
+      "id": "F-012",
+      "prioridad": 4,
+      "categoria": "plataforma",
+      "descripcion": "Bandera IA_SERVIDOR apagada por defecto: sin generación ni regeneración con IA del servidor, sin borrar keys ni tablas (D-2026-12-14-01).",
+      "pasos": ["Test que falla si una ruta llama a un proveedor de IA con la bandera apagada", "make verify"],
+      "pasa": false,
+      "evidencia": ""
+    }
+  ]
+}

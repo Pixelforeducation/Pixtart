@@ -1,0 +1,45 @@
+// Oráculo de la interfaz: lo que el jugador escribe llega tal cual quiso decirlo, y el color
+// sale solo del veredicto del servidor. Ver harness/quality/TEST-STRATEGY.md (reglas O1 y O2)
+// y harness/quality/BUG-REGISTRY.md. Los bugs confirmados usan `it.fails`: el test empieza a
+// fallar cuando alguien arregla el bug sin actualizar el registro.
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { PreguntaJugable } from "../api";
+import { PreguntaVista } from "../components/Pregunta";
+
+const num: PreguntaJugable = { id: 7, tipo: "numeric", enunciado: "¿Cuánto?", dificultad: 2, tiempo_s: 30 };
+const mc: PreguntaJugable = { id: 8, tipo: "multiple_choice", enunciado: "¿Cuál?", opciones: ["A", "B", "C"], dificultad: 2, tiempo_s: 30 };
+
+async function enviarNumero(texto: string) {
+  const onR = vi.fn();
+  render(<PreguntaVista pregunta={num} onResponder={onR} />);
+  const u = userEvent.setup();
+  await u.type(screen.getByLabelText("Tu respuesta (número)"), texto);
+  await u.click(screen.getByRole("button", { name: "Enviar respuesta" }));
+  return onR;
+}
+
+describe("Numérica: lo escrito llega con el valor que el jugador quiso", () => {
+  it.each([["3.5", 3.5], ["3,5", 3.5], ["-2", -2], ["1000", 1000]])("«%s» se envía como %s", async (texto, valor) => {
+    expect(await enviarNumero(texto)).toHaveBeenCalledWith(valor);
+  });
+
+  it.fails("BUG-001: «1,000» no se envía en silencio como 1", async () => {
+    expect(await enviarNumero("1,000")).not.toHaveBeenCalledWith(1);
+  });
+});
+
+describe("Opción múltiple: el color sale del veredicto del servidor", () => {
+  const veredicto = (correcta: boolean, respuesta_correcta: number) =>
+    ({ correcta, respuesta_correcta, explicacion: "", vidas: 10, mascota: null, xp_ganada: 0 });
+
+  it("la opción que el servidor da por correcta se pinta como correcta y ninguna como incorrecta si acertó", async () => {
+    const { rerender } = render(<PreguntaVista pregunta={mc} onResponder={() => {}} />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: /^1\s*B|B$/ }));
+    rerender(<PreguntaVista pregunta={mc} onResponder={() => {}} resultado={veredicto(true, 1)} />);
+    expect(screen.getByRole("button", { name: /B/ })).toHaveClass("correcta");
+    expect(document.querySelectorAll(".incorrecta")).toHaveLength(0);
+  });
+});
