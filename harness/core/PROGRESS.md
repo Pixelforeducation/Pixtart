@@ -6,6 +6,18 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+
+## 2026-12-14 · Cuenta de prueba llena en Neon
+
+- `backend/app/ejemplo/usuario_prueba.py`: crea o rellena una cuenta con 100 000 monedas, 99 de
+  cada consumible, todos los equipables y mascotas, paletas desbloqueadas, Nox activa y el curso
+  de ejemplo. Es idempotente y pide `--confirmar` porque escribe en `DATABASE_URL`.
+  Prueba: `backend/tests/test_usuario_prueba.py`.
+- En Neon (proyecto Pixtart, rama production) se crearon las tablas con `app.core.crear_tablas`
+  y la cuenta `prueba@pixtart.mx`. La contraseña no se guarda en el repo.
+- Se comprobó con login real contra Neon y `GET /api/juego/estado`, y en el navegador (Perfil).
+- El Docker en marcha usa su Postgres local, no Neon: su contenedor es anterior al cambio de `.env`.
+
 ## 2026-12-14 · App real en el navegador (Chrome headless)
 
 API (puerto 8100, SQLite temporal) y Vite (puerto 5180) con un curso de 4 preguntas; un guion
