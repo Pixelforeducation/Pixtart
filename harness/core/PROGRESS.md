@@ -10,6 +10,24 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+## 2026-12-15 · Preguntas de la materia y no obvias (F-020)
+
+- Reporte del autor: un LLM que siguió el harness preguntó sobre todo las fechas de los exámenes de
+  una página de calendario. El prompt pedía «basa todo en el documento» y las fechas sí estaban;
+  faltaba decir qué parte del documento es materia.
+- Nuevo `harness/courses/QUESTION-QUALITY.md`: reglas R1–R11 (relevancia y nada obvio), dos pruebas
+  por pregunta, ejemplos malo → mejor y lista de revisión. Decisión D-2026-12-15-03.
+- Las reglas entran al prompt de `HARNESS-CURSOS-LLM.md` (con «menos preguntas antes que relleno»)
+  y a `SISTEMA` de la IA de la app; su paso de estructura ya no crea niveles con páginas de
+  logística. `VERSION_PROMPT` 2026-12-15.2. Enlazado desde `AGENTS.md`, `harness/README.md`,
+  `AGENT-WORKFLOW.md` y `QUESTION-TYPES.md`.
+- No es un filtro por palabras: el curso de SO tiene preguntas buenas con «Variante del examen».
+- Pruebas: `backend/tests/test_calidad_preguntas.py` (27). Antes del cambio fallaban 23; quitar el
+  bloque de `SISTEMA` y el aviso de la estructura hace fallar 12.
+- `make verify`: harness OK, ruff OK, pytest 914, vitest 25 archivos / 247, build OK.
+- Pendiente: la app no avisa al revisar el borrador si una pregunta parece de logística; probar
+  el prompt nuevo con un PDF real que traiga calendario.
+
 ## 2026-12-15 · Curso de SO en JSON con la plantilla completa; sin plantillas en «Crear curso»
 
 - `cursos/sistemas-operativos.json` (325 KB, 4 secciones, 35 conceptos, 200 preguntas), generado por

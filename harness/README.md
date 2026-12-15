@@ -13,6 +13,7 @@ harness/
     funciones.json        funciones verificables con `pasa` y `evidencia`
   courses/
     QUESTION-TYPES.md     contrato y calificación de cada tipo de pregunta
+    QUESTION-QUALITY.md   qué se pregunta: de la materia (no logística) y nada obvio
     THEORY.md             plantilla de teoría por concepto (repositorio de estudio del autor)
   design/
     INVESTIGACION-2026-12-14.md  fondos, color, personajes, bugs y tecnología, con fuentes

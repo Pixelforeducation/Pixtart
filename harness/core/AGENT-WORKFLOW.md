@@ -48,7 +48,7 @@ scripts). Fuentes en `harness/quality/BUG-CATALOG.md`, sección E.
 | --- | --- |
 | Arreglar un bug | `quality/BUG-REGISTRY.md`, `quality/TEST-STRATEGY.md` |
 | Cambiar cómo se califica | `courses/QUESTION-TYPES.md`, `quality/TEST-STRATEGY.md` (O1–O5) |
-| Generar o importar cursos | `../HARNESS-CURSOS-LLM.md`, `courses/QUESTION-TYPES.md` |
+| Generar o importar cursos | `../HARNESS-CURSOS-LLM.md`, `courses/QUESTION-TYPES.md`, `courses/QUESTION-QUALITY.md` |
 | Teoría de un curso | `courses/THEORY.md` |
 | Función nueva (Training, PvP) | `core/DECISIONS.md`, `core/funciones.json`, `quality/BUG-CATALOG.md` |
 | Fechas, rachas, repaso | `quality/BUG-CATALOG.md` sección C, reglas de determinismo |

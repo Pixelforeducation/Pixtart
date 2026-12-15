@@ -71,6 +71,17 @@ recomendada no es una decisión hasta que el autor la aprueba.
   `PLANTILLAS_CURSO`. El formulario arranca vacío con la mezcla de tipos por defecto. La prueba
   `crearCurso.test.tsx` ahora comprueba que la sección no aparece.
 
+## D-2026-12-15-03 · Preguntas de la materia y no obvias (F-020)
+- **Aprobó:** el autor («añade al harness una sección que evite hacer preguntas demasiado obvias o
+  no relacionadas con el curso… se centró en preguntar las fechas de los exámenes», 2026-12-15).
+- **Decisión:** `harness/courses/QUESTION-QUALITY.md` es la fuente de verdad de qué se pregunta
+  (R1–R11 y dos pruebas: «¿la respondería quien domina el tema sin haber tomado este curso?» y
+  «¿la acertaría quien no estudió?»). Las reglas van en el prompt del estudiante, en `SISTEMA` de
+  la IA de la app, y el paso de estructura de la app no crea niveles con páginas de logística.
+- **Reglas:** no es un filtro por palabras («examen» o «fecha» pueden ser materia); el estudiante
+  prefiere menos preguntas antes que relleno. La app no rechaza preguntas por esto: es criterio
+  del LLM y de quien revisa el borrador.
+
 ## Abiertas (no aplicar hasta que el autor decida)
 
 | ID | Pregunta | Recomendación |
