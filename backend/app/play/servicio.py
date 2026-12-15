@@ -763,7 +763,22 @@ class Juego:
         self._reanudar_reloj(it)
         i, e = self._entrada(it, pregunta_id)
         if e["respondida"]:
-            raise AccionInvalida("Ya respondiste esa pregunta.")
+            # Idempotente (BUG-006): un doble envío devuelve el veredicto ya registrado, sin
+            # cobrar vidas ni dar XP otra vez. Cuenta la primera respuesta.
+            pf = self._pregunta(e)
+            repetida = {
+                "correcta": bool(e.get("correcta")),
+                "respuesta_correcta": _json_respuesta(pf.pregunta.respuesta),
+                "explicacion": pf.explicacion,
+                "vidas": self.vidas.vidas,
+                "mascota": self._vista_mascota(),
+                "xp_ganada": int(e.get("xp_ganada") or 0),
+                "mascota_evento": None,
+                "repetida": True,
+            }
+            if it.es_final:
+                repetida["final"] = self._progreso_final(it)
+            return repetida
         if it.es_final and self._progreso_final(it)["resultado"] == "derrota":
             raise AccionInvalida("El examen terminó: el aprobado ya no es alcanzable.")
         pf = self._pregunta(e)

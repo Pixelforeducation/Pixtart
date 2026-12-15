@@ -147,25 +147,22 @@ def test_texto_tolera_nfd_nbsp_y_mayusculas():
         assert corregir(p, escrito) is Correccion.CORRECTA, repr(escrito)
 
 
-# ---- Bugs confirmados (BUG-REGISTRY). Quitar el xfail en el mismo commit que el arreglo. ----
+# ---- Bugs arreglados (BUG-REGISTRY, «Arreglados»): quedan como pruebas de regresión. ----
 
 
-@pytest.mark.xfail(strict=True, reason="BUG-004: el signo menos tipográfico (U+2212) no se acepta")
 def test_bug_004_menos_tipografico():
     p = Pregunta(id="n", tipo=T.NUMERIC, enunciado="e", respuesta=-2)
-    assert corregir(p, "−2") is Correccion.CORRECTA
+    assert corregir(p, "\u22122") is Correccion.CORRECTA
 
 
-@pytest.mark.xfail(strict=True, reason="BUG-003: un carácter invisible (U+200B) hace fallar")
 def test_bug_003_caracter_invisible():
     p = Pregunta(id="t", tipo=T.FILL_TEXT, enunciado="e", respuesta=["París"])
-    assert corregir(p, "Par​ís") is Correccion.CORRECTA
+    assert corregir(p, "Par\u200bís") is Correccion.CORRECTA
 
 
-@pytest.mark.xfail(strict=True, reason="BUG-003: el apóstrofo tipográfico de iOS (’) no se acepta")
 def test_bug_003_apostrofo_tipografico():
     p = Pregunta(id="t", tipo=T.FILL_TEXT, enunciado="e", respuesta=["it's"])
-    assert corregir(p, "it’s") is Correccion.CORRECTA
+    assert corregir(p, "it\u2019s") is Correccion.CORRECTA
 
 
 # ---- De punta a punta por la API ----
@@ -227,3 +224,42 @@ def test_jugar_todo_el_curso_con_la_clave_siempre_es_correcto(client, db, jugado
     else:
         pytest.fail("el camino no terminó: algún nivel no se completa")
     assert respondidas >= len(CERRADAS)
+
+
+def _primer_nivel(client, db, jugador):
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=jugador["h"]).json()
+    servida = next(
+        q for q in ini["preguntas"]
+        if db.get(PreguntaDB, q["id"]).tipo not in {str(t) for t in TIPOS_ABIERTOS}
+    )
+    bien = _respuesta_humana(db.get(PreguntaDB, servida["id"]).tipo, servida["enunciado"], servida.get("opciones"))
+    return ini["intento_id"], servida["id"], bien
+
+
+def test_bug_006_respuesta_repetida_devuelve_el_mismo_veredicto(client, db, jugador):
+    """Doble envío (clic + Enter, o clic justo al agotarse el tiempo): el segundo POST no debe
+    convertirse en un error rojo junto al acierto ni cobrar dos veces."""
+    intento, pid, bien = _primer_nivel(client, db, jugador)
+    url = f"/api/juego/intentos/{intento}/responder"
+    cuerpo = {"pregunta_id": pid, "respuesta": bien, "tiempo_ms": 1000}
+    r1 = client.post(url, json=cuerpo, headers=jugador["h"])
+    r2 = client.post(url, json=cuerpo, headers=jugador["h"])
+    assert r1.status_code == 200 and r1.json()["correcta"] is True, r1.text
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["correcta"] is True
+    assert r2.json()["repetida"] is True
+    assert r2.json()["xp_ganada"] == r1.json()["xp_ganada"]
+    assert r2.json()["vidas"] == r1.json()["vidas"]
+
+
+def test_bug_006_la_primera_respuesta_manda(client, db, jugador):
+    """Si el segundo envío trae otra respuesta (p. ej. `null` del temporizador), cuenta la primera."""
+    intento, pid, bien = _primer_nivel(client, db, jugador)
+    url = f"/api/juego/intentos/{intento}/responder"
+    client.post(url, json={"pregunta_id": pid, "respuesta": bien, "tiempo_ms": 1000}, headers=jugador["h"])
+    r2 = client.post(url, json={"pregunta_id": pid, "respuesta": None, "tiempo_ms": 30000}, headers=jugador["h"])
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["correcta"] is True

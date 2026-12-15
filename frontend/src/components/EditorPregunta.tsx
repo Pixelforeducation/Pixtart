@@ -3,6 +3,7 @@ import type { Pregunta, PreguntaEditable } from "../api";
 import { NOMBRE_TIPO } from "../lib/textos";
 import { mensajeError } from "../lib/validacion";
 import { ABIERTAS } from "./Pregunta";
+import { textoANumero } from "../lib/numero";
 
 interface Props {
   pregunta: Pregunta;
@@ -58,9 +59,9 @@ export function EditorPregunta({ pregunta: p, onGuardar, onBorrar, onRegenerar }
       if (!a.length) return "Escribe al menos una respuesta aceptada.";
       c.respuesta = a;
     } else if (p.tipo === "numeric") {
-      const n = Number(num.replace(",", ".")), tt = Number(tol.replace(",", "."));
-      if (!Number.isFinite(n) || num.trim() === "") return "La respuesta debe ser un número.";
-      if (!(tt >= 0)) return "La tolerancia debe ser 0 o más.";
+      const n = textoANumero(num), tt = tol.trim() === "" ? 0 : textoANumero(tol);
+      if (n === null) return "La respuesta debe ser un número.";
+      if (tt === null || !(tt >= 0)) return "La tolerancia debe ser 0 o más.";
       c.respuesta = n; c.tolerancia = tt;
     } else if (p.tipo === "ordering") {
       const ops = opciones.map((o) => o.trim());

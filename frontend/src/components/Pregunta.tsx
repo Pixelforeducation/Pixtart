@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { TIPOS_PREGUNTA, type Ayuda, type PreguntaJugable, type RespuestaPregunta, type ResultadoRespuesta, type TipoPregunta } from "../api";
 import { FotoRespuesta } from "./FotoRespuesta";
+import { lecturaAmbigua, textoANumero } from "../lib/numero";
 
 export const ABIERTAS: TipoPregunta[] = ["open", "math_problem", "proof"];
 
@@ -182,10 +183,10 @@ function Numerica({ intervalo, bloqueada, onResponder, onRevisar }: {
   onRevisar?: (respuesta: string, imagen: File) => Promise<string>;
 }) {
   const [v, setV] = useState("");
-  const n = Number(v.replace(",", "."));
-  const okNum = v.trim() !== "" && Number.isFinite(n);
+  const n = textoANumero(v);
+  const okNum = n !== null;
   return (
-    <form className="jg-respuesta-panel" onSubmit={(e) => { e.preventDefault(); if (!bloqueada && okNum) onResponder(n); }}>
+    <form className="jg-respuesta-panel" onSubmit={(e) => { e.preventDefault(); if (!bloqueada && n !== null) onResponder(n); }}>
       <label htmlFor="resp-num">Tu respuesta (número)</label>
       <div className="jg-respuesta-fila">
         <input id="resp-num" type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} disabled={bloqueada} autoComplete="off" />
@@ -194,6 +195,9 @@ function Numerica({ intervalo, bloqueada, onResponder, onRevisar }: {
           <FotoRespuesta id="foto-numerica" respuesta={v} bloqueada={bloqueada} onRevisar={onRevisar} />
         </div>
       </div>
+      {v.trim() !== "" && (n === null
+        ? <p className="ayuda-campo" role="status">Escribe solo un número, por ejemplo 3.5 o 1000.</p>
+        : lecturaAmbigua(v) && <p className="ayuda-campo" role="status">Se enviará como {n.toLocaleString("es-MX", { maximumFractionDigits: 10 })}</p>)}
       {intervalo && <p className="ayuda-campo" role="status">Ayuda: está entre {intervalo[0]} y {intervalo[1]}</p>}
     </form>
   );

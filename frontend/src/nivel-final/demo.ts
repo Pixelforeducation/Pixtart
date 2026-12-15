@@ -4,6 +4,7 @@
  */
 import type { Api, PreguntaJugable, RespuestaPregunta } from "../api";
 import { calcularProgreso, planEncuentros, requeridas, type FinFinal, type IntentoFinal, type RespuestaFinal } from "./logica";
+import { corregirLocal } from "../lib/correccion";
 
 export type ApiFinal = Pick<Api, "iniciarNivel" | "responder" | "revisarRespuesta" | "terminar" | "abrirCofre" | "camino">;
 
@@ -40,12 +41,9 @@ export const PREGUNTAS_DEMO: PreguntaDemo[] = [
   mc("d8", "¿Cuál coincide con `\\bsol\\b`?", ["«el sol sale»", "«girasol»", "«soleado»", "«consola»"], 0, "`\\b` exige límite de palabra.", 4),
 ];
 
+// Misma calificación que el servidor (harness/fixtures/correccion.json).
 function corregir(d: PreguntaDemo, r: RespuestaPregunta | null): boolean {
-  if (r === null) return false;
-  if (Array.isArray(d.correcta) && typeof r === "string") {
-    return (d.correcta as string[]).some((a) => a.trim().toLowerCase() === r.trim().toLowerCase());
-  }
-  return r === d.correcta;
+  return corregirLocal(d.p.tipo, d.correcta, r, null);
 }
 
 export function crearApiDemo(g = 70, preguntas: PreguntaDemo[] = PREGUNTAS_DEMO): ApiFinal {

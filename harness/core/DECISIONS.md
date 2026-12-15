@@ -28,6 +28,18 @@ recomendada no es una decisión hasta que el autor la aprueba.
 - **Decisión:** `harness/` en este repo es la fuente de verdad del proceso; `../openspec/` queda
   como histórico de propuestas.
 
+## D-2026-12-14-04 · Calificación tolerante (P10, P11, P12)
+- **Aprobó:** el autor («arregla los bugs con tus propuestas», 2026-12-14).
+- **Decisión:** números con coma o punto según la regla de `courses/QUESTION-TYPES.md` y aviso
+  «Se enviará como …»; acentos ignorados en `fill_text` (la ñ cuenta); puntuación final ignorada en
+  `fill_text`; espacios junto a operadores ignorados en `fill_code`.
+- **Reemplaza:** la comparación literal de `correccion.py` anterior a esta fecha.
+
+## D-2026-12-14-05 · Responder es idempotente
+- **Aprobó:** el autor, junto con D-04.
+- **Decisión:** repetir `responder` sobre la misma pregunta devuelve el primer veredicto
+  (`repetida: true`) en lugar de 409.
+
 ## Abiertas (no aplicar hasta que el autor decida)
 
 | ID | Pregunta | Recomendación |
@@ -39,6 +51,3 @@ recomendada no es una decisión hasta que el autor la aprueba.
 | P7 | ¿Base de datos de desarrollo? | Neon en EE. UU. o solo Docker |
 | P8 | ¿Configurar Alembic? | Sí, con una migración base que no cambie tablas |
 | P9 | ¿Versión de esquema dentro del JSON? | Campo opcional `version_esquema` |
-| P10 | Coma en números | Ver `courses/QUESTION-TYPES.md` |
-| P11 | Acentos en `fill_text` | No cuentan por defecto |
-| P12 | Puntuación final y espacios en código | Ignorarlos |

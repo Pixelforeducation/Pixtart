@@ -3,6 +3,37 @@
 Bitácora de sesiones, la más reciente arriba. Cada entrada: qué cambió, cómo se verificó (salida
 real de `make verify`) y qué queda pendiente.
 
+
+## 2026-12-14 · Arreglo de calificación (P10–P12) y doble envío
+
+**Qué cambió**
+- `backend/app/game/correccion.py`: `limpiar` (invisibles, comillas), `texto_a_numero` (regla
+  P10), `fill_text` sin acentos ni puntuación de borde, `fill_code` sin espacios junto a operadores.
+- `frontend/src/lib/numero.ts` y `frontend/src/lib/correccion.ts`: mismas reglas en el cliente.
+  La numérica muestra «Se enviará como …»; el editor, el modo simulado y la demo las usan.
+- `responder` idempotente en el servidor y guarda síncrona en `Jugar.tsx` (BUG-006).
+- Tablas compartidas `harness/fixtures/numeros.json` y `harness/fixtures/correccion.json`, que
+  corren en pytest y en Vitest.
+
+**Bugs:** BUG-001 a BUG-007 arreglados. SOS-001 se confirmó (dos POST) y pasó a BUG-006.
+SOS-002 sigue abierto.
+
+**Mutaciones:** quitar la regla de miles y bajar a minúsculas el código en el frontend → 8 fallos;
+quitar la guarda `useRef` → la prueba de doble envío falla (2 POST).
+
+**Contrato:** `test_play.py` pedía 409 al repetir; se reemplazó por la comprobación del nuevo
+contrato (200, `repetida`, sin XP ni vida extra). `CONTRATO.md` actualizado.
+
+**Verificación (`make verify`, salida real)**
+```text
+harness_check: OK
+All checks passed!
+825 passed in 26.14s
+ Test Files  21 passed (21)
+      Tests  217 passed (217)
+verificar: TODO EN VERDE
+```
+
 ## 2026-12-14 · Rama `harness-pruebas`: harness de pruebas y oráculos de corrección
 
 **Qué cambió**

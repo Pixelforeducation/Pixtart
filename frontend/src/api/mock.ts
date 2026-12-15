@@ -5,6 +5,7 @@ import { TIPOS_PREGUNTA } from "./tipos";
 import { problemaLista } from "../lib/pdfs";
 import { MASCOTAS } from "../arte";
 import { PALETAS } from "../theme/paleta";
+import { corregirLocal } from "../lib/correccion";
 
 type Id = number | string;
 
@@ -498,23 +499,9 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
     estado.inventario = estado.inventario.filter((i) => i.cantidad > 0);
   };
 
-  const corregir = (q: T.Pregunta, r: T.RespuestaPregunta | null): boolean => {
-    if (r === null || r === undefined) return false;
-    switch (q.tipo) {
-      case "multiple_choice":
-      case "true_false":
-        return r === q.respuesta;
-      case "fill_text":
-      case "fill_code":
-        return (q.respuesta as string[]).some((a) => a.trim().toLowerCase() === String(r).trim().toLowerCase());
-      case "numeric":
-        return Math.abs(Number(r) - Number(q.respuesta)) <= (q.tolerancia ?? 0);
-      case "ordering":
-        return JSON.stringify(r) === JSON.stringify(q.respuesta);
-      default:
-        return r === true; // autoevaluación
-    }
-  };
+  // Misma calificación que el servidor (harness/fixtures/correccion.json).
+  const corregir = (q: T.Pregunta, r: T.RespuestaPregunta | null): boolean =>
+    corregirLocal(q.tipo, q.respuesta, r, q.tolerancia);
 
   const api: Api = {
     async registro(e) {

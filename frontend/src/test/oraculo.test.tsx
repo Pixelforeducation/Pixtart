@@ -21,12 +21,21 @@ async function enviarNumero(texto: string) {
 }
 
 describe("Numérica: lo escrito llega con el valor que el jugador quiso", () => {
-  it.each([["3.5", 3.5], ["3,5", 3.5], ["-2", -2], ["1000", 1000]])("«%s» se envía como %s", async (texto, valor) => {
+  it.each([["3.5", 3.5], ["3,5", 3.5], ["-2", -2], ["1000", 1000], ["1,000", 1000], ["\u22122", -2]])("«%s» se envía como %s", async (texto, valor) => {
     expect(await enviarNumero(texto)).toHaveBeenCalledWith(valor);
   });
 
-  it.fails("BUG-001: «1,000» no se envía en silencio como 1", async () => {
-    expect(await enviarNumero("1,000")).not.toHaveBeenCalledWith(1);
+  it("BUG-001 (arreglado): «1,000» se envía como 1000 y la pantalla dice cómo lo leyó", async () => {
+    const onR = await enviarNumero("1,000");
+    expect(onR).toHaveBeenCalledWith(1000);
+    expect(onR).not.toHaveBeenCalledWith(1);
+    expect(screen.getByText(/Se enviará como 1,000/)).toBeTruthy();
+  });
+
+  it("un texto que no es número no se envía y lo explica", async () => {
+    const onR = await enviarNumero("1/2");
+    expect(onR).not.toHaveBeenCalled();
+    expect(screen.getByText(/Escribe solo un número/)).toBeTruthy();
   });
 });
 

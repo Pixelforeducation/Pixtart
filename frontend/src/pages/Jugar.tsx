@@ -104,6 +104,10 @@ export function Jugar() {
   const [cofre, setCofre] = useState<CofreAbierto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Guarda síncrona (BUG-006): `enviando` se lee del render anterior, así que dos disparos en el
+  // mismo instante (clic + Enter, clic + temporizador) pasarían los dos. El ref se ve al momento.
+  // Guarda la clave «intento:pregunta» en vuelo o ya respondida; solo se libera si el envío falla.
+  const enviandoRef = useRef<string | null>(null);
   const [calentamiento, setCalentamiento] = useState(false);
   // Sensación de juego
   const [racha, setRacha] = useState(0);
@@ -227,7 +231,9 @@ export function Jugar() {
   }, []);
 
   const responder = useCallback(async (r: RespuestaPregunta | null) => {
-    if (!intento || !pregunta || resultado || enviando) return;
+    const clave = intento && pregunta ? `${intento.intento_id}:${pregunta.id}` : null;
+    if (!intento || !pregunta || resultado || enviando || enviandoRef.current === clave) return;
+    enviandoRef.current = clave;
     setEnviando(true);
     saltarTecleo.current();
     try {
@@ -256,6 +262,7 @@ export function Jugar() {
       celebrar(res, nuevaRacha, vidaPerdida);
       setTimeout(() => siguienteBtn.current?.focus(), 0);
     } catch (e) {
+      enviandoRef.current = null; // se puede reintentar
       setError(mensajeError(e));
     } finally {
       setEnviando(false);

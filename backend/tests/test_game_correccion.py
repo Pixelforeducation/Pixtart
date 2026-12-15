@@ -30,13 +30,17 @@ def test_vf(resp, esp):
         ("  canción ", OK),
         ("CANCIÓN", OK),
         ("cancion   de\tcuna", OK),
-        ("cancion", MAL),  # sin ignorar acentos
+        ("cancion", OK),  # P11 (2026-12-14): en fill_text los acentos no cuentan por defecto
         ("", MAL),
         (5, MAL),
     ],
 )
 def test_fill_text(resp, esp):
     assert corregir(FT, resp) is esp
+
+
+def test_fill_text_exigiendo_acentos():
+    assert corregir(FT, "cancion", ignorar_acentos=False) is MAL
 
 
 def test_fill_text_ignorando_acentos():
@@ -90,7 +94,7 @@ def test_autoevaluar_solo_abiertas():
 
 def test_normalizar_y_acentos():
     assert normalizar("  Hola   Mundo ") == "hola mundo"
-    assert normalizar("Ñandú", acentos=True) == "nandu"
+    assert normalizar("Ñandú", acentos=True) == "ñandu"  # la ñ es letra, no acento (año ≠ ano)
     assert normalizar("ABC", mayusculas=False) == "ABC"
     assert quitar_acentos("áéíóú") == "aeiou"
 
