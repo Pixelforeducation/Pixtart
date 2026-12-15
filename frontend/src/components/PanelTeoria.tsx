@@ -15,6 +15,10 @@ function leerDominados(cursoId: string | number): Set<string> {
   }
 }
 
+// Los textos del curso pueden traer renglones (analogía «A ↔ B» por línea, respuesta modelo):
+// se respetan sin interpretar nada.
+const RENGLONES = { whiteSpace: "pre-line" } as const;
+
 function Plegable({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <details className="teoria-plegable">
@@ -35,21 +39,26 @@ export function TarjetaConcepto({ c, dominado, onDominado }: { c: ConceptoTeoria
           {c.minutos ? <span className="teoria-chip">{c.minutos} min</span> : null}
         </span>
       </header>
-      <p className="teoria-frase"><strong>En una frase: </strong>{c.en_una_frase}</p>
-      {c.diagrama && <p className="teoria-diagrama"><strong>Diagrama: </strong>{c.diagrama}</p>}
+      <p className="teoria-frase" style={RENGLONES}><strong>En una frase: </strong>{c.en_una_frase}</p>
+      {c.diagrama && (
+        <figure className="teoria-figura">
+          <figcaption className="teoria-sub">Diagrama</figcaption>
+          <pre className="teoria-diagrama">{c.diagrama}</pre>
+        </figure>
+      )}
       {c.pasos.length > 0 && (
         <>
           <h4 className="teoria-sub">Paso a paso</h4>
           <ol className="teoria-pasos">{c.pasos.map((p, i) => <li key={i}>{p}</li>)}</ol>
         </>
       )}
-      {c.por_que && <Plegable titulo="¿Por qué existe?"><p>{c.por_que}</p></Plegable>}
-      {c.analogia && <Plegable titulo="Analogía"><p>{c.analogia}</p></Plegable>}
-      {c.costo && <Plegable titulo="Costo y contraste"><p>{c.costo}</p></Plegable>}
+      {c.por_que && <Plegable titulo="¿Por qué existe?"><p style={RENGLONES}>{c.por_que}</p></Plegable>}
+      {c.analogia && <Plegable titulo="Analogía"><p style={RENGLONES}>{c.analogia}</p></Plegable>}
+      {c.costo && <Plegable titulo="Costo y contraste"><p style={RENGLONES}>{c.costo}</p></Plegable>}
       {c.trampas.length > 0 && (
         <Plegable titulo="Trampas de examen"><ul>{c.trampas.map((t, i) => <li key={i}>{t}</li>)}</ul></Plegable>
       )}
-      {c.respuesta_modelo && <Plegable titulo="Respuesta modelo"><p>{c.respuesta_modelo}</p></Plegable>}
+      {c.respuesta_modelo && <Plegable titulo="Respuesta modelo"><p style={RENGLONES}>{c.respuesta_modelo}</p></Plegable>}
       {c.ponte_a_prueba.length > 0 && (
         <Plegable titulo="Ponte a prueba"><ol>{c.ponte_a_prueba.map((t, i) => <li key={i}>{t}</li>)}</ol></Plegable>
       )}

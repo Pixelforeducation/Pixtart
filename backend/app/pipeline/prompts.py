@@ -11,7 +11,10 @@ La configuración del autor va aparte, en <instrucciones_del_autor>, fuera del d
 import json
 import re
 
-VERSION_PROMPT = "2026-11-25.1"
+VERSION_PROMPT = "2026-12-15.1"
+
+# Conceptos de teoría por nivel que se piden junto con sus preguntas (F-019).
+MAX_CONCEPTOS_NIVEL = 3
 
 TIPOS = [
     "multiple_choice",
@@ -55,7 +58,29 @@ aceptados (al menos uno).
 - ordering: opciones = pasos en orden ALEATORIO; respuesta = lista de índices de opciones en \
 el orden correcto (una permutación).
 - open / math_problem / proof: respuesta = texto de referencia de una buena respuesta.
-- Campos que no apliquen: null."""
+- Campos que no apliquen: null.
+
+TEORÍA (cada concepto sigue siempre esta plantilla):
+Junto con las preguntas de un nivel escribe en conceptos de 1 a 3 conceptos que el jugador lee \
+antes de jugar ese nivel. Un concepto por idea; las preguntas del nivel deben poder responderse \
+con su teoría. Texto plano, sin HTML ni Markdown. Campos:
+- titulo: el nombre del concepto, como afirmación o pregunta clara.
+- en_una_frase: respuesta primero: qué es, qué problema resuelve y su truco clave (≤ 35 palabras).
+- por_que: problema → por qué falla lo obvio → idea clave (2-3 líneas).
+- analogia: comparación cotidiana y dónde deja de funcionar; "" si no ayuda. Nunca reemplaza \
+la explicación técnica.
+- pasos: el mecanismo paso a paso, cada uno "actor → acción → qué cambia"; incluye el estado \
+inicial y el final.
+- diagrama: cajas y flechas en texto (A → B → C) con los mismos números que pasos; "" si no aplica.
+- costo: qué se gana, qué se paga y contra qué alternativa se compara.
+- trampas: 2-3 errores típicos de examen y por qué están mal.
+- respuesta_modelo: 5-8 líneas como las pediría un examen: definición y problema → mecanismo → \
+consecuencia o ventaja y límite.
+- ponte_a_prueba: 2-3 preguntas para responder sin mirar (un "¿por qué?", reescribir los pasos, \
+un caso borde). No son las preguntas del nivel.
+- importancia: 1-10 según cuánto pesa en el documento; minutos: tiempo de estudio estimado.
+Omite un campo con "" o [] antes que rellenarlo con relleno; titulo y en_una_frase son obligatorios.
+Todo sale del documento: no inventes datos."""
 
 
 def _neutralizar(texto: str, etiquetas: tuple[str, ...]) -> str:
@@ -183,6 +208,9 @@ def mensajes_preguntas(
         + (f"\nDocumento del nivel: {nombre_seguro(documento)}" if documento else "")
         + f"\nResumen del nivel: {resumen}\n"
         f"Genera exactamente {n} preguntas sobre este nivel usando el documento.\n"
+        f"Escribe también de 1 a {MAX_CONCEPTOS_NIVEL} conceptos de teoría del nivel en "
+        "conceptos, con la plantilla (en_una_frase, por_que, pasos, diagrama, costo, trampas, "
+        "respuesta_modelo, ponte_a_prueba); cada pregunta debe poder responderse con ellos.\n"
         "En cada pregunta indica fuente_documento (nombre del documento) y fuente_pagina.\n"
         f"Tipos permitidos: {', '.join(config['tipos'])}\n"
         f"Reparto: {texto_reparto(reparto_tipos(config['tipos'], n, len(ya_hechas)))}\n"
@@ -321,13 +349,55 @@ ESQUEMA_ESTRUCTURA = {
     "additionalProperties": False,
 }
 
+_TEXTO = {"type": "string"}
+_TEXTO_LISTA = {"type": "array", "items": _TEXTO}
+_ENTERO_O_NULL = _nullable({"type": "integer"})
+
+# Mismos campos que `esquemas.ConceptoTeoria` (sin `id`: lo pone el servidor). Sin topes a
+# propósito: aquí un tope roto invalidaría la llamada entera (y con ella las preguntas del nivel);
+# los topes los aplica Pydantic al guardar y el concepto que no cumple se descarta solo.
+ESQUEMA_CONCEPTO = {
+    "type": "object",
+    "properties": {
+        "titulo": _TEXTO,
+        "en_una_frase": _TEXTO,
+        "por_que": _TEXTO,
+        "analogia": _TEXTO,
+        "pasos": _TEXTO_LISTA,
+        "diagrama": _TEXTO,
+        "costo": _TEXTO,
+        "trampas": _TEXTO_LISTA,
+        "respuesta_modelo": _TEXTO,
+        "ponte_a_prueba": _TEXTO_LISTA,
+        "importancia": _ENTERO_O_NULL,
+        "minutos": _ENTERO_O_NULL,
+    },
+    "required": [
+        "titulo",
+        "en_una_frase",
+        "por_que",
+        "analogia",
+        "pasos",
+        "diagrama",
+        "costo",
+        "trampas",
+        "respuesta_modelo",
+        "ponte_a_prueba",
+        "importancia",
+        "minutos",
+    ],
+    "additionalProperties": False,
+}
+
 ESQUEMA_PREGUNTAS = {
     "title": "preguntas_nivel",
     "type": "object",
     "properties": {
-        "preguntas": {"type": "array", "minItems": 1, "maxItems": 100, "items": ESQUEMA_PREGUNTA}
+        "preguntas": {"type": "array", "minItems": 1, "maxItems": 100, "items": ESQUEMA_PREGUNTA},
+        # Sin maxItems: los que sobren de MAX_CONCEPTOS_NIVEL se ignoran al guardar.
+        "conceptos": {"type": "array", "items": ESQUEMA_CONCEPTO},
     },
-    "required": ["preguntas"],
+    "required": ["preguntas", "conceptos"],
     "additionalProperties": False,
 }
 

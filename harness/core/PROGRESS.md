@@ -10,6 +10,37 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+## 2026-12-15 · Curso de SO en JSON con la plantilla completa; sin plantillas en «Crear curso»
+
+- `cursos/sistemas-operativos.json` (325 KB, 4 secciones, 35 conceptos, 200 preguntas), generado por
+  `scripts/curso_so_harness.py`: parte de la conversión ya verificada y agrega diagramas en texto
+  numerados como los pasos (antes eran una frase sacada del SVG; 14 conceptos no tenían) y 33
+  analogías con «dónde se rompe». Las preguntas no cambian (prueba compara con la base).
+- Quitada la sección «Plantillas de tipos e instrucciones» de «Crear curso» (D-2026-12-15-02).
+- Pruebas: `test_curso_so_harness.py` (al día con el script, plantilla, preguntas idénticas,
+  importación por la API con 200 válidas); `crearCurso.test.tsx` comprueba que ya no hay plantillas.
+
+## 2026-12-15 · Plantilla de teoría en el harness y teoría generada por la IA (F-019)
+
+- Nuevo `harness/courses/THEORY.md`: la plantilla del repositorio de estudio del autor (CLAUDE.md
+  §4: frase → por qué → analogía con dónde se rompe → pasos «actor → acción → qué cambia» con
+  diagrama numerado → costo → trampas → respuesta modelo → ponte a prueba), el aprendizaje
+  dirigido por preguntas, qué va visible y qué plegado, y una lista de revisión. Enlazado desde
+  `AGENTS.md`, `harness/README.md` y `AGENT-WORKFLOW.md`. Decisión D-2026-12-15-01.
+- `HARNESS-CURSOS-LLM.md`: el prompt pide la plantilla paso a paso; respuesta modelo de 5 a 8 líneas
+  (decía 3 a 5, el repositorio pide 5–8).
+- Faltaba: un curso generado con la IA de la app no traía teoría. Ahora la llamada de preguntas de
+  cada nivel devuelve de 1 a 3 conceptos (7 llamadas, igual que antes); se guardan con el mismo
+  modelo que la importación y el que no cumple se descarta.
+- Encontrado por la prueba antes de entrar: con topes en el esquema de la llamada, un concepto con
+  40 pasos invalidaba la respuesta entera y el curso terminaba en error. Los topes quedan solo en
+  Pydantic (por concepto).
+- Panel: los saltos de línea se perdían (un diagrama en texto salía en un renglón). Diagrama en
+  `<pre>` y `pre-line` en los textos.
+- `make verify`: harness OK, ruff OK, pytest 883, vitest 25 archivos / 247, build OK.
+- Pendiente: la teoría generada no se puede editar desde la revisión del borrador; el curso de SO
+  sembrado conserva sus diagramas de una línea (vienen de los SVG de la página).
+
 ## 2026-12-14 · Teoría antes de jugar (F-018) y tiempo agotado
 
 - Tiempo agotado (reporte del autor): **no se reprodujo**. Navegador contra Docker: a los 17 s se

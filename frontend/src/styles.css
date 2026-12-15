@@ -566,7 +566,8 @@ legend { font-family: var(--fuente-pixel); font-size: 11px; font-weight: normal;
 .teoria-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .teoria-chip { font-size: 0.75rem; padding: 2px 6px; border: 1px solid rgb(42 26 14 / 0.35); }
 .teoria-frase { margin: 8px 0; }
-.teoria-diagrama { margin: 6px 0; padding: 6px 8px; background: rgb(42 26 14 / 0.06); font-size: 0.92rem; }
+.teoria-figura { margin: 6px 0; }
+.teoria-diagrama { margin: 2px 0 0; padding: 6px 8px; background: rgb(42 26 14 / 0.06); font-size: 0.85rem; white-space: pre-wrap; overflow-x: auto; }
 .teoria-sub { margin: 10px 0 4px; font-size: 0.9rem; }
 .teoria-pasos { margin: 0 0 6px; padding-left: 1.4em; }
 .teoria-plegable { margin-top: 6px; border-top: 1px solid rgb(42 26 14 / 0.15); padding-top: 4px; }
