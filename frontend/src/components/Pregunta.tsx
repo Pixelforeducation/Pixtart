@@ -197,7 +197,7 @@ function Numerica({ intervalo, bloqueada, onResponder, onRevisar }: {
       </div>
       {v.trim() !== "" && (n === null
         ? <p className="ayuda-campo" role="status">Escribe solo un número, por ejemplo 3.5 o 1000.</p>
-        : lecturaAmbigua(v) && <p className="ayuda-campo" role="status">Se enviará como {n.toLocaleString("es-MX", { maximumFractionDigits: 10 })}</p>)}
+        : lecturaAmbigua(v) && <p className="ayuda-campo" role="status">Se enviará como {String(n)}</p>)}
       {intervalo && <p className="ayuda-campo" role="status">Ayuda: está entre {intervalo[0]} y {intervalo[1]}</p>}
     </form>
   );

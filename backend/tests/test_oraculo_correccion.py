@@ -263,3 +263,39 @@ def test_bug_006_la_primera_respuesta_manda(client, db, jugador):
     r2 = client.post(url, json={"pregunta_id": pid, "respuesta": None, "tiempo_ms": 30000}, headers=jugador["h"])
     assert r2.status_code == 200, r2.text
     assert r2.json()["correcta"] is True
+
+
+def test_bug_008_iniciar_dos_veces_a_la_vez_no_da_500(client, db, jugador, monkeypatch):
+    """React StrictMode (o dos toques) manda dos `iniciar` simultáneos. Los dos leen «no hay
+    partida en curso»; el segundo chocaba al crear las mismas tarjetas (UNIQUE) y respondía 500,
+    que la UI mostraba como error rojo aunque la partida sí se creó. Se simula que la segunda
+    petición leyó antes de que la primera guardara."""
+    from app.play.servicio import Juego
+
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    url = f"/api/juego/niveles/{nivel['id']}/iniciar"
+    r1 = client.post(url, headers=jugador["h"])
+    assert r1.status_code == 200, r1.text
+
+    viejo_intentos, viejo_tarjetas = Juego._intentos_nivel, Juego._tarjetas
+    vista_vieja = {"intentos": 1, "tarjetas": 1}
+
+    def intentos_viejos(self, nivel_id, estado):
+        if estado == "en_curso" and vista_vieja["intentos"]:
+            vista_vieja["intentos"] -= 1
+            return []
+        return viejo_intentos(self, nivel_id, estado)
+
+    def tarjetas_viejas(self, curso_id):
+        if vista_vieja["tarjetas"]:
+            vista_vieja["tarjetas"] -= 1
+            return {}
+        return viejo_tarjetas(self, curso_id)
+
+    monkeypatch.setattr(Juego, "_intentos_nivel", intentos_viejos)
+    monkeypatch.setattr(Juego, "_tarjetas", tarjetas_viejas)
+    r2 = client.post(url, headers=jugador["h"])
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["intento_id"] == r1.json()["intento_id"]

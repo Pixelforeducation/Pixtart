@@ -29,7 +29,13 @@ describe("Numérica: lo escrito llega con el valor que el jugador quiso", () => 
     const onR = await enviarNumero("1,000");
     expect(onR).toHaveBeenCalledWith(1000);
     expect(onR).not.toHaveBeenCalledWith(1);
-    expect(screen.getByText(/Se enviará como 1,000/)).toBeTruthy();
+    // Sin separadores: el aviso debe desambiguar, no repetir lo que se escribió.
+    expect(screen.getByText("Se enviará como 1000")).toBeTruthy();
+  });
+
+  it("«3,5» avisa que se enviará como 3.5", async () => {
+    await enviarNumero("3,5");
+    expect(screen.getByText("Se enviará como 3.5")).toBeTruthy();
   });
 
   it("un texto que no es número no se envía y lo explica", async () => {

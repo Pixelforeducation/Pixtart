@@ -77,3 +77,21 @@ Las pruebas siguen en la suite como regresión. Decisiones aplicadas: P10, P11 y
 - **Arreglo:** ambos usan `frontend/src/lib/correccion.ts`, probado con la misma tabla que el
   backend.
 - **Prueba:** `frontend/src/test/correccion.test.ts`.
+
+### BUG-008 · Iniciar un nivel dos veces a la vez daba 500 y un error rojo
+- **Estado:** arreglado (2026-12-14) · **Severidad:** alta
+- **Encontrado:** al correr la app real en el navegador. React StrictMode manda dos `iniciar`
+  simultáneos; los dos leían «sin partida en curso» y el segundo chocaba con la restricción
+  UNIQUE de `juego_tarjetas` → 500, aunque la partida sí se había creado. También puede pasar
+  con dos toques o dos pestañas.
+- **Arreglo:** `backend/app/play/router.py` captura `IntegrityError`, deshace y retoma la partida
+  que creó la otra petición (misma respuesta).
+- **Prueba:** `backend/tests/test_oraculo_correccion.py` → `test_bug_008_iniciar_dos_veces_a_la_vez_no_da_500`.
+
+### BUG-009 · Un error del servidor sin JSON se mostraba como «not valid JSON»
+- **Estado:** arreglado (2026-12-14) · **Severidad:** media
+- **Observado:** con un 500 en texto plano, la pantalla decía «Unexpected token 'I', "Internal S"…
+  is not valid JSON».
+- **Arreglo:** `frontend/src/api/cliente.ts` muestra «El servidor tuvo un problema (error 500)…».
+- **Prueba:** `frontend/src/test/clienteErrores.test.ts`.
+

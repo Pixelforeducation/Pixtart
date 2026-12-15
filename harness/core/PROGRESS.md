@@ -5,6 +5,22 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+
+## 2026-12-14 · App real en el navegador (Chrome headless)
+
+API (puerto 8100, SQLite temporal) y Vite (puerto 5180) con un curso de 4 preguntas; un guion
+de Playwright jugó el nivel como una persona.
+
+**Resultado:** `1,000`, `paris.` y `x=1` se califican correctos; dos clics simultáneos mandan
+un solo POST; 0 alertas de error; 0 errores de JavaScript.
+
+**Bugs que solo aparecieron al correr la app:** BUG-008 (500 por dos `iniciar` simultáneos) y
+BUG-009 (mensaje «not valid JSON»). Además, el aviso «Se enviará como 1,000» repetía lo escrito;
+ahora muestra «1000».
+
+**Lección:** las pruebas unitarias no cubrían la concurrencia de StrictMode. Esto justifica F-010
+(Playwright en `make verify`).
+
 ## 2026-12-14 · Investigación, pruebas por propiedades, esquema del curso e IA_SERVIDOR
 
 **Qué cambió**

@@ -88,7 +88,15 @@ async function pedir<R>(metodo: string, ruta: string, cuerpo?: unknown, keepaliv
   if (res.status === 401 && token) guardarToken(null);
   if (res.status === 204) return undefined as R;
   const texto = await res.text();
-  const datos = texto ? JSON.parse(texto) : undefined;
+  let datos: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  try {
+    datos = texto ? JSON.parse(texto) : undefined;
+  } catch {
+    // BUG-009: un 500 o un proxy caído responden texto o HTML; nunca mostrar «not valid JSON».
+    throw new ErrorApi(res.status, res.ok
+      ? "El servidor respondió algo inesperado. Inténtalo de nuevo."
+      : `El servidor tuvo un problema (error ${res.status}). Inténtalo de nuevo en un momento.`);
+  }
   if (!res.ok) throw new ErrorApi(res.status, mensajeDeDetalle(datos?.detail, res.status));
   return datos as R;
 }
