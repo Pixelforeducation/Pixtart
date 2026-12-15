@@ -9,6 +9,14 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+
+## 2026-12-14 · Base de Neon movida a Virginia
+
+- Proyecto nuevo `spring-glitter-98232679` (`aws-us-east-1`, Postgres 18). El de Sydney
+  (`dry-pond-51228299`) sigue intacto. Se empezó limpio: tablas y cuenta de prueba.
+- Ida y vuelta 338→88 ms. En Docker: `responder` 5.5→1.2 s, `iniciar` 7.7→1.5 s.
+- `usuario_prueba` ahora también rellena las vidas (antes quedaban las de la última partida).
+
 ## 2026-12-14 · Envíos lentos y reloj que no se detenía (BUG-014 a 016)
 
 - Medido contra Neon: 338 ms por consulta (Sydney); `responder` 5.5 s, `iniciar` 7.7 s.

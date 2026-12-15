@@ -44,6 +44,24 @@ def test_es_idempotente(client, db):
     assert db.query(Curso).count() == 1
 
 
+def test_volver_a_preparar_rellena_las_vidas(client, db):
+    """Después de jugar (y perder vidas), volver a correr el script deja la cuenta llena."""
+    import dataclasses
+
+    from app.game.mascota import VIDAS_MAX
+    from app.play.servicio import Juego
+    from app.play.deps import fuente_cursos
+    import random
+
+    u = up.preparar(db, CORREO, CLAVE)
+    j = Juego(db, u, fuente_cursos(), up.datetime.now(up.UTC), random.Random(0))
+    j.vidas = dataclasses.replace(j.vidas, vidas=1)
+    j.guardar()
+    assert _estado(client)["vidas"] == 1
+    up.preparar(db, CORREO, CLAVE)
+    assert _estado(client)["vidas"] == VIDAS_MAX
+
+
 def test_sin_confirmar_no_escribe(capsys):
     assert up.main(["--correo", CORREO]) == 2
     assert "--confirmar" in capsys.readouterr().out

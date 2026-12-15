@@ -136,15 +136,15 @@ Las pruebas siguen en la suite como regresión. Decisiones aplicadas: P10, P11 y
 - **Lección:** cada pantalla que responde necesita su prueba de doble clic; ver BUG-CATALOG.
 
 ### BUG-014 · Enviar una respuesta tardaba 4–5 s
-- **Estado:** mitigado (2026-12-14) · **Severidad:** alta
+- **Estado:** arreglado (2026-12-14) · **Severidad:** alta
 - **Observado:** el autor: «se tarda demasiado en validar». Medido contra Neon: `responder` 5.5 s,
   `iniciar` 7.7 s, `camino` 2.7 s; `/api/salud` (sin base) 2 ms.
 - **Causa:** cada consulta cuesta 338 ms de ida y vuelta (Neon en Sydney) y las rutas hacían
   muchas: el árbol del curso se leía dos veces por petición y con una consulta por sección.
 - **Arreglo:** memoria por sesión en `FuenteCursosSQL` (se borra en cada commit), `curso_de_nivel`
   con un join y niveles en una consulta. Consultas: camino 9→8, iniciar 24→17, responder 19→12.
-- **Pendiente:** la causa de fondo es la distancia a la base. Neon en una región de EE. UU. bajaría
-  la ida y vuelta varias veces; lo decide el autor (ver P14 en DECISIONS).
+- **Causa de fondo resuelta:** la base se movió a Virginia (P14): 88 ms por consulta; en Docker,
+  `responder` 1.1–1.2 s, `iniciar` 1.4–1.5 s, `camino` 0.8–0.9 s.
 - **Prueba:** `backend/tests/test_rendimiento.py` → `test_bug_014_consultas_por_ruta_de_juego`
   (tope de consultas por ruta).
 

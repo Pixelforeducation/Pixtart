@@ -26,7 +26,7 @@ from app.auth import service as auth
 from app.ejemplo import curso_regex
 from app.game import paletas as pal
 from app.game import recompensas as rc
-from app.game.mascota import Mascota
+from app.game.mascota import Mascota, VIDAS_MAX
 from app.models.usuarios import Usuario
 from app.play import serial
 from app.play.deps import fuente_cursos
@@ -78,6 +78,7 @@ def preparar(
     j.vidas = dataclasses.replace(
         j.vidas,
         mascota=Mascota(nox.id, nox.especie or "", nox.rareza),
+        vidas=VIDAS_MAX,
         comida=COMIDA,
         muerta_hasta=None,
     )
