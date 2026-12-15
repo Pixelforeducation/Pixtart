@@ -45,6 +45,7 @@ recomendada no es una decisión hasta que el autor la aprueba.
 | ID | Pregunta | Recomendación |
 | --- | --- | --- |
 | P13 | ¿Barajar las opciones al importar un curso? Hoy solo se barajan los generados por IA; un LLM suele poner la correcta en la misma posición | Barajar `multiple_choice` salvo si una opción dice «todas/ninguna de las anteriores»; `ordering` siempre |
+| P14 | ¿Mover la base de Neon de Sydney a una región de EE. UU.? Cada consulta cuesta 338 ms desde aquí y enviar una respuesta hace 12 (BUG-014) | Crear el proyecto en `aws-us-east-1` (o la región más cercana a los jugadores) y copiar los datos; no se hace sin el autor |
 | P2 | ¿El producto se llama Pixtart o Uolingo? | Pixtart, mientras no se diga otra cosa |
 | P4 | ¿PvP v1 con ítems y mascotas? | Sin ítems ni mascotas |
 | P5 | ¿Cozy Fantasy reemplaza a Pradera como paleta base? | No; tema de la interfaz aparte |

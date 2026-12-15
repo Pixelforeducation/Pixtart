@@ -5,8 +5,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.routers import incluir_routers
+from app.play.deps import MarcarLlegada
 
 app = FastAPI(title="Pixtart API", version="0.1.0")
+app.add_middleware(MarcarLlegada)  # BUG-015: el reloj del juego cuenta desde que llega la petición
 
 
 @app.get("/api/salud")

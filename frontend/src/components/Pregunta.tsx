@@ -49,6 +49,9 @@ export function PreguntaVista({ pregunta, ayudas = [], resultado = null, onRespo
       <h2 className="sr-only">Pregunta</h2>
       {mostrarEnunciado && <p id={`enun-${pregunta.id}`} className="enunciado" ref={titulo} tabIndex={-1}>{pregunta.enunciado}</p>}
       {ay.pista && <p className="aviso jg-pista" role="status">Pista de tu mascota: {ay.pista}</p>}
+      {enviando && !resultado && (
+        <p className="aviso jg-enviando" role="status">⏸ Comprobando tu respuesta… el reloj está detenido.</p>
+      )}
       {tipoDesconocido ? (
         <p className="error" role="alert">No se puede mostrar esta pregunta porque su tipo no es compatible.</p>
       ) : opcionesInvalidas ? (

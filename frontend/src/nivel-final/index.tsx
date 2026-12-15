@@ -200,6 +200,8 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
   // ---- flujo
   const pregunta = intento?.preguntas[idx];
 
+  // BUG-016: el aviso «mostrar» en curso; `responder` lo espera para no adelantarse.
+  const mostrando = useRef<Promise<void> | null>(null);
   const irA = useCallback(async (i: number, actual: Monstruo | null) => {
     if (!intento || !info) return;
     if (i >= intento.preguntas.length) return cerrarRef.current();
@@ -228,7 +230,7 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
     if (reanudo && reanudo.idx === i && q) inicio.current -= Math.max(0, q.tiempo_s - reanudo.restante) * 1000;
     // BUG-010: el reloj del servidor empieza ahora, después de las animaciones del monstruo y de
     // leer la explicación anterior; si no, un acierto llegaba como «tiempo agotado».
-    else if (q) api.mostrarPregunta?.(intento.intento_id, q.id).catch(() => {});
+    else if (q) mostrando.current = api.mostrarPregunta?.(intento.intento_id, q.id).catch(() => {}) ?? null;
     setFase("desafio");
   }, [api, intento, info, seccion, furia, sfx, reanudo]);
 
@@ -270,7 +272,9 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
     setFase("resolviendo");
     let res: RespuestaFinal;
     try {
-      res = (await api.responder(intento.intento_id, { pregunta_id: pregunta.id, respuesta: r, tiempo_ms: Date.now() - inicio.current })) as RespuestaFinal;
+      const tiempo_ms = Date.now() - inicio.current;
+      await mostrando.current;
+      res = (await api.responder(intento.intento_id, { pregunta_id: pregunta.id, respuesta: r, tiempo_ms })) as RespuestaFinal;
     } catch (e) {
       enviando.current = null;
       setError(mensajeError(e));

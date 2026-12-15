@@ -65,3 +65,42 @@ describe("BUG-012: una respuesta buena calificada por tiempo no se ve como «Inc
     expect(screen.queryByRole("heading", { name: /Incorrecto/ })).not.toBeInTheDocument();
   });
 });
+
+describe("BUG-016: la respuesta no se adelanta al aviso «mostrar»", () => {
+  it("si «mostrar» sigue en camino, la respuesta espera a que termine", async () => {
+    guardarToken("t");
+    const api = crearMock();
+    const orden: string[] = [];
+    const mostrarOriginal = api.mostrarPregunta.bind(api);
+    api.mostrarPregunta = async (i, p) => {
+      orden.push("mostrar:inicio");
+      await new Promise((r) => setTimeout(r, 150)); // base lejana
+      await mostrarOriginal(i, p);
+      orden.push("mostrar:fin");
+    };
+    const responderOriginal = api.responder.bind(api);
+    api.responder = async (...a) => { orden.push("responder"); return responderOriginal(...a); };
+    renderCon(<Jugar />, { api, ruta: "/jugar/100?curso=1", patron: "/jugar/:nivelId" });
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: /Clorofila/ }));
+    await u.click(screen.getByRole("button", { name: "Responder" }));
+    expect(await screen.findByText("¡Correcto!")).toBeInTheDocument();
+    expect(orden).toEqual(["mostrar:inicio", "mostrar:fin", "responder"]);
+  });
+});
+
+describe("Mientras se envía, la pantalla dice que el reloj está detenido", () => {
+  it("con una red lenta aparece el aviso y se va al llegar el veredicto", async () => {
+    guardarToken("t");
+    const api = crearMock();
+    const original = api.responder.bind(api);
+    api.responder = async (...a) => { await new Promise((r) => setTimeout(r, 200)); return original(...a); };
+    renderCon(<Jugar />, { api, ruta: "/jugar/100?curso=1", patron: "/jugar/:nivelId" });
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: /Clorofila/ }));
+    await u.click(screen.getByRole("button", { name: "Responder" }));
+    expect(await screen.findByText(/el reloj está detenido/)).toBeInTheDocument();
+    expect(await screen.findByText("¡Correcto!")).toBeInTheDocument();
+    expect(screen.queryByText(/el reloj está detenido/)).toBeNull();
+  });
+});

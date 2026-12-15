@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from app.game.tipos import Pregunta
@@ -127,6 +128,22 @@ class FuenteCursosMemoria:
 # ---------------------------------------------------------------- SQL
 
 
+#: Memoria por sesión de lo que se lee de los cursos (BUG-014). Una petición pedía el mismo árbol
+#: del curso varias veces y cada consulta cuesta una ida y vuelta a la base. Se borra en cada commit
+#: o rollback, así que nunca sirve datos de otra transacción.
+_MEMO = "pixtart.memo_cursos"
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_soft_rollback")
+def _olvidar(session: Session, *_: Any) -> None:
+    session.info.pop(_MEMO, None)
+
+
+def _memo(db: Session) -> dict[Any, Any]:
+    return db.info.setdefault(_MEMO, {})
+
+
 class FuenteCursosSQL:
     """Lee las tablas del pipeline. El import es perezoso para no depender de ellas al cargar."""
 
@@ -146,12 +163,25 @@ class FuenteCursosSQL:
         return curso
 
     def camino(self, db: Session, usuario_id: str, curso_id: str) -> CaminoCurso | None:
+        clave = ("camino", str(usuario_id), str(curso_id))
+        memo = _memo(db)
+        if clave not in memo:
+            memo[clave] = self._leer_camino(db, usuario_id, curso_id)
+        return memo[clave]
+
+    def _leer_camino(self, db: Session, usuario_id: str, curso_id: str) -> CaminoCurso | None:
         curso = self._curso(db, usuario_id, curso_id)
         if curso is None:
             return None
         m = self._m()
+        secciones_db = db.scalars(select(m.Seccion).where(m.Seccion.curso_id == curso.id)).all()
+        # Todos los niveles del curso en una consulta (antes, una por sección).
+        por_seccion: dict[str, list[Any]] = {str(x.id): [] for x in secciones_db}
+        if por_seccion:
+            for n in db.scalars(select(m.Nivel).where(m.Nivel.seccion_id.in_(list(por_seccion)))):
+                por_seccion[str(n.seccion_id)].append(n)
         secciones = []
-        for s in db.query(m.Seccion).filter(m.Seccion.curso_id == curso.id).all():
+        for s in secciones_db:
             niveles = tuple(
                 NivelInfo(
                     id=str(n.id),
@@ -161,7 +191,7 @@ class FuenteCursosSQL:
                     es_final=bool(getattr(n, "es_final", False)),
                     es_jefe=bool(getattr(n, "es_jefe", False)),
                 )
-                for n in db.query(m.Nivel).filter(m.Nivel.seccion_id == s.id).all()
+                for n in por_seccion[str(s.id)]
             )
             secciones.append(SeccionInfo(str(s.id), s.titulo, int(s.orden), niveles))
         config = getattr(curso, "config", None) or {}
@@ -177,18 +207,30 @@ class FuenteCursosSQL:
         )
 
     def curso_de_nivel(self, db: Session, usuario_id: str, nivel_id: str) -> CaminoCurso | None:
-        m = self._m()
-        nivel = db.get(m.Nivel, nivel_id)
-        if nivel is None:
+        clave = ("curso_de", str(nivel_id))
+        memo = _memo(db)
+        if clave not in memo:
+            m = self._m()
+            memo[clave] = db.scalar(
+                select(m.Seccion.curso_id)
+                .join(m.Nivel, m.Nivel.seccion_id == m.Seccion.id)
+                .where(m.Nivel.id == nivel_id)
+            )
+        curso_id = memo[clave]
+        if curso_id is None:
             return None
-        seccion = db.get(m.Seccion, nivel.seccion_id)
-        if seccion is None:
-            return None
-        return self.camino(db, usuario_id, seccion.curso_id)
+        return self.camino(db, usuario_id, curso_id)
 
     def preguntas(self, db: Session, usuario_id: str, nivel_id: str) -> list[PreguntaFuente]:
         if self.curso_de_nivel(db, usuario_id, nivel_id) is None:
             return []
+        clave = ("preguntas", str(nivel_id))
+        memo = _memo(db)
+        if clave not in memo:
+            memo[clave] = self._leer_preguntas(db, nivel_id)
+        return list(memo[clave])
+
+    def _leer_preguntas(self, db: Session, nivel_id: str) -> list[PreguntaFuente]:
         m = self._m()
         filas = (
             db.query(m.Pregunta)

@@ -218,12 +218,15 @@ export function Jugar() {
 
   // BUG-010: el tiempo de cada pregunta empieza cuando se ve, no al responder la anterior (leer la
   // explicación no debe agotarlo). Una pregunta retomada ya trae su tiempo del servidor.
+  // BUG-016: el aviso «mostrar» en curso; la respuesta lo espera para no llegar antes que él (si
+  // no, el servidor mediría desde la pregunta anterior).
+  const mostrando = useRef<Promise<void> | null>(null);
   const intentoId = intento?.intento_id;
   const preguntaId = pregunta?.id;
   useEffect(() => {
     if (!intentoId || preguntaId === undefined || resultado) return;
     if (reanudo && reanudo.idx === idx) return;
-    api.mostrarPregunta(intentoId, preguntaId).catch(() => {});
+    mostrando.current = api.mostrarPregunta(intentoId, preguntaId).catch(() => {});
   }, [api, intentoId, preguntaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const celebrar = useCallback((res: ResultadoRespuesta, nuevaRacha: number, vidaPerdida: boolean) => {
@@ -248,6 +251,7 @@ export function Jugar() {
     saltarTecleo.current();
     try {
       const tiempo = Date.now() - inicio.current;
+      await mostrando.current;
       const res = await api.responder(intento.intento_id, { pregunta_id: pregunta.id, respuesta: r, tiempo_ms: tiempo });
       const vidaPerdida = res.vidas < vidas;
       const nuevaRacha = siguienteRacha(racha, res.correcta);

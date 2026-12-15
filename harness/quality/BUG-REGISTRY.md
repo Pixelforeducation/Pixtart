@@ -135,3 +135,32 @@ Las pruebas siguen en la suite como regresión. Decisiones aplicadas: P10, P11 y
 - **Prueba:** `frontend/src/test/nivelFinal.test.tsx` → «BUG-013».
 - **Lección:** cada pantalla que responde necesita su prueba de doble clic; ver BUG-CATALOG.
 
+### BUG-014 · Enviar una respuesta tardaba 4–5 s
+- **Estado:** mitigado (2026-12-14) · **Severidad:** alta
+- **Observado:** el autor: «se tarda demasiado en validar». Medido contra Neon: `responder` 5.5 s,
+  `iniciar` 7.7 s, `camino` 2.7 s; `/api/salud` (sin base) 2 ms.
+- **Causa:** cada consulta cuesta 338 ms de ida y vuelta (Neon en Sydney) y las rutas hacían
+  muchas: el árbol del curso se leía dos veces por petición y con una consulta por sección.
+- **Arreglo:** memoria por sesión en `FuenteCursosSQL` (se borra en cada commit), `curso_de_nivel`
+  con un join y niveles en una consulta. Consultas: camino 9→8, iniciar 24→17, responder 19→12.
+- **Pendiente:** la causa de fondo es la distancia a la base. Neon en una región de EE. UU. bajaría
+  la ida y vuelta varias veces; lo decide el autor (ver P14 en DECISIONS).
+- **Prueba:** `backend/tests/test_rendimiento.py` → `test_bug_014_consultas_por_ruta_de_juego`
+  (tope de consultas por ruta).
+
+### BUG-015 · El servidor cobraba al jugador su propia lentitud
+- **Estado:** arreglado (2026-12-14) · **Severidad:** alta
+- **Causa:** la hora (`deps.ahora`) se tomaba después de buscar al usuario en la base, así que el
+  tiempo de esa consulta contaba como tiempo de respuesta.
+- **Arreglo:** middleware `MarcarLlegada` (`app/play/deps.py`): la hora es la de llegada.
+- **Prueba:** `test_bug_015_el_reloj_del_servidor_se_toma_al_llegar_la_peticion`.
+
+### BUG-016 · La respuesta podía llegar antes que el aviso «mostrar»
+- **Estado:** arreglado (2026-12-14) · **Severidad:** alta
+- **Causa:** `mostrar` se mandaba sin esperar; con una base lenta, una respuesta rápida llegaba
+  antes y el servidor medía desde la pregunta anterior (el mismo síntoma que BUG-010).
+- **Arreglo:** `Jugar.tsx` y `nivel-final/index.tsx` esperan el `mostrar` pendiente antes de
+  responder. El tiempo del jugador se toma al hacer clic, antes de esperar.
+- **Prueba:** `frontend/src/test/dobleEnvio.test.tsx` → «BUG-016». Además, mientras se envía la
+  pantalla dice «Comprobando tu respuesta… el reloj está detenido».
+

@@ -8,6 +8,19 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+
+## 2026-12-14 · Envíos lentos y reloj que no se detenía (BUG-014 a 016)
+
+- Medido contra Neon: 338 ms por consulta (Sydney); `responder` 5.5 s, `iniciar` 7.7 s.
+- BUG-014: árbol del curso leído dos veces y N+1 por sección. Memoria por sesión y joins:
+  responder 19→12 consultas, iniciar 24→17. Tope por ruta en `test_rendimiento.py`.
+  En Docker contra Neon: responder 2.8–4.0 s (antes 5.5 s).
+- BUG-015: la hora del servidor se toma al llegar la petición (middleware), no tras leer la base.
+- BUG-016: la respuesta espera al `mostrar` pendiente; la pantalla dice «el reloj está detenido»
+  mientras se envía.
+- Navegador contra el Docker nuevo: 21 s leyendo la explicación y la P2 (15 s) sale «¡Correcto!».
+- Pendiente P14: mover Neon a EE. UU. (la causa de fondo de la lentitud).
+
 ## 2026-12-14 · Aciertos que salían rojos en opción múltiple (BUG-010 a 013)
 
 - Reporte del autor: en el nivel final elige la opción correcta, la opción se marca como correcta,

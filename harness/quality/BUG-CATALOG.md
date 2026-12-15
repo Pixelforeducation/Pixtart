@@ -30,6 +30,8 @@ conviene abrirlas antes de citarlas en un trabajo formal.
 | B5 | El reloj del servidor empieza antes de que la pregunta se vea (explicación, animaciones) y un acierto llega como tiempo agotado | BUG-010 (visto en este proyecto) | El reloj empieza con `POST …/mostrar`; prueba que lee 2 min y responde en 3 s |
 | B6 | Una protección arreglada en una pantalla falta en otra que hace lo mismo | BUG-013 (doble clic arreglado en `Jugar`, no en el nivel final) | Toda pantalla que llama `responder` tiene su prueba de doble clic |
 | B7 | Un veredicto por tiempo se presenta como «Incorrecto» junto a la opción elegida marcada como correcta | BUG-012 | El servidor dice `tiempo_agotado`; la UI muestra el motivo |
+| B8 | La latencia de red o de base se cobra como tiempo del jugador | BUG-015, BUG-016 | Hora de llegada (middleware); el aviso de «mostrar» va antes que la respuesta; reloj detenido y visible mientras se envía |
+| B9 | Rutas lentas por consultas repetidas (N+1) con una base lejana | BUG-014 | Tope de consultas por ruta en `test_rendimiento.py` |
 
 ## C. Fechas, rachas y repaso
 
