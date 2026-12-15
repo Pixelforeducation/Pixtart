@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import usuario_actual
 from app.core.db import get_db
+from app.core.config import get_settings
 from app.keys import service
 from app.keys.esquemas import KeyEntrada, KeySalida, LimitesEntrada, LimitesSalida
 from app.keys.validador import KeyInvalida, ValidadorKey, obtener_validador
@@ -47,6 +48,12 @@ def crear(
     db: Session = Depends(get_db),
     validador: ValidadorKey = Depends(obtener_validador),
 ):
+    if not get_settings().ia_servidor:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Pixtart ya no usa API keys: crea tu curso con tu LLM siguiendo "
+            "HARNESS-CURSOS-LLM.md e impórtalo.",
+        )
     try:
         k = service.guardar_key(
             db, usuario.id, datos.proveedor, datos.api_key.get_secret_value(), datos.modelo,

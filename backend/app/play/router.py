@@ -21,6 +21,7 @@ from app.play.revision import (
     revisar_respuesta as procesar_revision,
 )
 from app.play.servicio import Juego, NoEncontrado
+from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(prefix="/api/juego", tags=["juego"])
 MAX_IMAGEN_REVISION = 5 * 1024 * 1024
@@ -100,7 +101,15 @@ def camino(curso_id: str, j: Juego = Depends(juego)) -> dict[str, Any]:
 
 @router.post("/niveles/{nivel_id}/iniciar")
 def iniciar(nivel_id: str, j: Juego = Depends(juego)) -> dict[str, Any]:
-    return _ejecutar(j.iniciar, nivel_id)
+    try:
+        return _ejecutar(j.iniciar, nivel_id)
+    except IntegrityError:
+        # BUG-008: dos `iniciar` simultáneos (StrictMode, doble toque) leen «sin partida» y el
+        # segundo choca al crear las mismas tarjetas. Se deshace y se vuelve a leer: ahora
+        # existe la partida en curso de la otra petición y se retoma (misma respuesta).
+        j.db.rollback()
+        otra = Juego(j.db, j.usuario, j.fuente, j.ahora, j.rng, j.generador)
+        return _ejecutar(otra.iniciar, nivel_id)
 
 
 @router.post("/intentos/{intento_id}/responder")
@@ -133,6 +142,12 @@ async def revisar_respuesta(
     return _ejecutar(
         procesar_revision, j, revisor, intento_id, pregunta_id, respuesta, mime, contenido
     )
+
+
+@router.post("/intentos/{intento_id}/mostrar", status_code=204)
+def mostrar(intento_id: str, cuerpo: PorPregunta, j: Juego = Depends(juego)) -> Response:
+    _ejecutar(j.mostrar, intento_id, cuerpo.pregunta_id)
+    return Response(status_code=204)
 
 
 @router.post("/intentos/{intento_id}/pausar", status_code=204)

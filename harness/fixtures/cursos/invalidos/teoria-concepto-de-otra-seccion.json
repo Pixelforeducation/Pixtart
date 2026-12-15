@@ -1,0 +1,60 @@
+{
+ "$espera": {
+  "estado": 422,
+  "mensaje": "no están en la teoría de su sección: c-otra"
+ },
+ "titulo": "Concepto de otra sección",
+ "secciones": [
+  {
+   "titulo": "A",
+   "teoria": [
+    {
+     "id": "c-otra",
+     "titulo": "Otra",
+     "en_una_frase": "Otra en una frase."
+    }
+   ],
+   "niveles": [
+    {
+     "titulo": "N",
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "e",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titulo": "B",
+   "teoria": [
+    {
+     "id": "c-b",
+     "titulo": "B",
+     "en_una_frase": "B en una frase."
+    }
+   ],
+   "niveles": [
+    {
+     "titulo": "N2",
+     "conceptos": [
+      "c-otra"
+     ],
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "e2",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { TIPOS_PREGUNTA, type Ayuda, type PreguntaJugable, type RespuestaPregunta, type ResultadoRespuesta, type TipoPregunta } from "../api";
 import { FotoRespuesta } from "./FotoRespuesta";
+import { lecturaAmbigua, textoANumero } from "../lib/numero";
 
 export const ABIERTAS: TipoPregunta[] = ["open", "math_problem", "proof"];
 
@@ -48,6 +49,9 @@ export function PreguntaVista({ pregunta, ayudas = [], resultado = null, onRespo
       <h2 className="sr-only">Pregunta</h2>
       {mostrarEnunciado && <p id={`enun-${pregunta.id}`} className="enunciado" ref={titulo} tabIndex={-1}>{pregunta.enunciado}</p>}
       {ay.pista && <p className="aviso jg-pista" role="status">Pista de tu mascota: {ay.pista}</p>}
+      {enviando && !resultado && (
+        <p className="aviso jg-enviando" role="status">⏸ Comprobando tu respuesta… el reloj está detenido.</p>
+      )}
       {tipoDesconocido ? (
         <p className="error" role="alert">No se puede mostrar esta pregunta porque su tipo no es compatible.</p>
       ) : opcionesInvalidas ? (
@@ -130,7 +134,7 @@ function Opciones({ opciones, eliminadas, bloqueada, correcta, onResponder, vf =
             <li key={i} style={{ ["--i" as string]: i }}>
               <button type="button" className={`jg-loseta ${elim ? "eliminada" : ""} ${nuevas.includes(i) ? "jg-humo" : ""} ${clase}`} aria-pressed={sel === i}
                 disabled={elim || bloqueada} onClick={() => setSel(i)} aria-keyshortcuts={String(i + 1)}
-                aria-label={elim ? `${o} (descartada por la ayuda)` : undefined}>
+                aria-label={elim ? `${o} (descartada por la ayuda)` : clase === "correcta" ? `${o} (respuesta correcta)` : clase === "incorrecta" ? `${o} (tu respuesta, incorrecta)` : undefined}>
                 <span className="jg-tecla" aria-hidden="true">{i + 1}</span>
                 <span className="jg-loseta-txt">{o}</span>
                 {clase === "correcta" && <span className="jg-marca jg-marca-bien" aria-hidden="true">✓</span>}
@@ -182,10 +186,10 @@ function Numerica({ intervalo, bloqueada, onResponder, onRevisar }: {
   onRevisar?: (respuesta: string, imagen: File) => Promise<string>;
 }) {
   const [v, setV] = useState("");
-  const n = Number(v.replace(",", "."));
-  const okNum = v.trim() !== "" && Number.isFinite(n);
+  const n = textoANumero(v);
+  const okNum = n !== null;
   return (
-    <form className="jg-respuesta-panel" onSubmit={(e) => { e.preventDefault(); if (!bloqueada && okNum) onResponder(n); }}>
+    <form className="jg-respuesta-panel" onSubmit={(e) => { e.preventDefault(); if (!bloqueada && n !== null) onResponder(n); }}>
       <label htmlFor="resp-num">Tu respuesta (número)</label>
       <div className="jg-respuesta-fila">
         <input id="resp-num" type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} disabled={bloqueada} autoComplete="off" />
@@ -194,6 +198,9 @@ function Numerica({ intervalo, bloqueada, onResponder, onRevisar }: {
           <FotoRespuesta id="foto-numerica" respuesta={v} bloqueada={bloqueada} onRevisar={onRevisar} />
         </div>
       </div>
+      {v.trim() !== "" && (n === null
+        ? <p className="ayuda-campo" role="status">Escribe solo un número, por ejemplo 3.5 o 1000.</p>
+        : lecturaAmbigua(v) && <p className="ayuda-campo" role="status">Se enviará como {String(n)}</p>)}
       {intervalo && <p className="ayuda-campo" role="status">Ayuda: está entre {intervalo[0]} y {intervalo[1]}</p>}
     </form>
   );

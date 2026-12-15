@@ -1,0 +1,11 @@
+{
+  "$comentario": "Casos compartidos de lectura de números (P10). Los usan backend/tests/test_correccion_entradas.py y frontend/src/test/numero.test.ts: si backend y frontend leen distinto, ambos fallan. valor null = ilegible.",
+  "casos": [
+    ["1000", 1000], ["1,000", 1000], ["1 000", 1000], ["1 000", 1000], ["1 000", 1000],
+    ["12,345,678", 12345678], ["1.000.000", 1000000], ["1,234.5", 1234.5], ["1.234,5", 1234.5],
+    ["1.000,5", 1000.5], ["3,5", 3.5], ["3.5", 3.5], ["0,25", 0.25], [".5", 0.5], ["1e3", 1000],
+    ["1.000", 1], ["−2", -2], ["-2", -2], ["+7", 7], ["  42  ", 42],
+    ["", null], ["-", null], ["abc", null], ["1/2", null], ["50%", null], ["1,5,6", null],
+    ["1..2", null], ["nan", null], ["inf", null], ["0x10", null]
+  ]
+}

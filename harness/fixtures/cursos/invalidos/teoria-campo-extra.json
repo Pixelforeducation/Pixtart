@@ -1,0 +1,34 @@
+{
+ "$espera": {
+  "estado": 422,
+  "mensaje": "teoria.0.html"
+ },
+ "titulo": "Teoría con campo extra",
+ "secciones": [
+  {
+   "titulo": "A",
+   "teoria": [
+    {
+     "id": "c-a",
+     "titulo": "A",
+     "en_una_frase": "A en una frase.",
+     "html": "<b>x</b>"
+    }
+   ],
+   "niveles": [
+    {
+     "titulo": "N",
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "e",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "$espera": {"estado": 201, "invalidas": {
+    "MC índice fuera de rango": "la respuesta no es un índice válido de opción",
+    "VF como texto": "la respuesta debe ser verdadero o falso",
+    "Numérica como texto": "la respuesta debe ser un número",
+    "Opciones repetidas": "opciones repetidas",
+    "Orden incompleto": "la respuesta no es una permutación de las opciones",
+    "Relleno vacío": "se necesita al menos una respuesta aceptada"
+  }},
+  "titulo": "Claves rotas: se importan pero quedan inválidas y no se juegan",
+  "secciones": [{"titulo": "S", "niveles": [{"titulo": "N", "preguntas": [
+    {"tipo": "multiple_choice", "enunciado": "MC índice fuera de rango", "opciones": ["a", "b", "c"], "respuesta": 3, "explicacion": "x", "dificultad": 1},
+    {"tipo": "true_false", "enunciado": "VF como texto", "respuesta": "false", "explicacion": "x", "dificultad": 1},
+    {"tipo": "numeric", "enunciado": "Numérica como texto", "respuesta": "1,000", "explicacion": "x", "dificultad": 1},
+    {"tipo": "multiple_choice", "enunciado": "Opciones repetidas", "opciones": ["Roma", "roma ", "Lima"], "respuesta": 0, "explicacion": "x", "dificultad": 1},
+    {"tipo": "ordering", "enunciado": "Orden incompleto", "opciones": ["a", "b", "c"], "respuesta": [0, 1], "explicacion": "x", "dificultad": 1},
+    {"tipo": "fill_text", "enunciado": "Relleno vacío", "respuesta": ["  "], "explicacion": "x", "dificultad": 1}
+  ]}]}]
+}

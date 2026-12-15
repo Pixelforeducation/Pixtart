@@ -107,6 +107,21 @@ class Pregunta(TimestampMixin, Base):
     nivel: Mapped[Nivel] = relationship(back_populates="preguntas")
 
 
+class ConceptoTeoria(Base):
+    """Teoría de un curso, por concepto (F-018). `datos` guarda los campos de la plantilla
+    (texto plano) y `niveles` los ids de los niveles que la muestran antes de jugar."""
+
+    __tablename__ = "conceptos_teoria"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=nuevo_id)
+    curso_id: Mapped[str] = mapped_column(ForeignKey("cursos.id", ondelete="CASCADE"), index=True)
+    seccion_id: Mapped[str] = mapped_column(ForeignKey("secciones.id", ondelete="CASCADE"))
+    clave: Mapped[str] = mapped_column(String(80))
+    orden: Mapped[int] = mapped_column(Integer)
+    datos: Mapped[dict[str, Any]] = mapped_column(JSON)
+    niveles: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
 class Trabajo(TimestampMixin, Base):
     __tablename__ = "trabajos"
 

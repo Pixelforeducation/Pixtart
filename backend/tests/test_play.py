@@ -223,8 +223,12 @@ def test_flujo_nivel_aciertos_y_errores(entorno):
         assert "explicacion" in r and r["mascota"]["id"] == "mascota_mushroom-sprout"
         xp += r["xp_ganada"]
     assert r["vidas"] == 5  # 5 errores
-    # Responder dos veces la misma pregunta: 409.
-    assert _resp(e, it, datos["preguntas"][0]["id"], 2).status_code == 409
+    # Responder dos veces la misma pregunta (BUG-006): idempotente. Devuelve el primer veredicto,
+    # marcado como repetido, sin cobrar vida ni dar XP otra vez.
+    rep = _resp(e, it, datos["preguntas"][0]["id"], 2)
+    assert rep.status_code == 200
+    assert rep.json()["repetida"] is True and rep.json()["correcta"] is True
+    assert rep.json()["vidas"] == 5 and rep.json()["xp_ganada"] == 10
     fin = e.client.post(f"/api/juego/intentos/{it}/terminar", headers=e.h1).json()
     assert fin["perfecto"] is False and fin["vidas"] == 6  # +1 por nivel sin timeouts
     assert 10 <= fin["monedas"] <= 30

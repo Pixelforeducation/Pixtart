@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 TipoPregunta = Literal[
     "multiple_choice",
@@ -67,11 +67,51 @@ def _titulo_no_vacio(valor: str) -> str:
     return valor
 
 
+def _texto(max_len: int) -> Any:
+    return Field(default="", max_length=max_len)
+
+
+class ConceptoTeoria(BaseModel):
+    """Un concepto de teoría (F-018). Plantilla del repositorio de estudio de SO del autor.
+
+    Todo es texto plano: la UI lo muestra como texto, nunca como HTML."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+    titulo: str = Field(max_length=200)
+    en_una_frase: str = Field(max_length=800)
+    por_que: str = _texto(3000)
+    analogia: str = _texto(2000)
+    pasos: list[str] = Field(default_factory=list, max_length=15)
+    diagrama: str = _texto(4000)
+    costo: str = _texto(3000)
+    trampas: list[str] = Field(default_factory=list, max_length=10)
+    respuesta_modelo: str = _texto(4000)
+    ponte_a_prueba: list[str] = Field(default_factory=list, max_length=10)
+    importancia: int | None = Field(default=None, ge=1, le=10)
+    minutos: int | None = Field(default=None, ge=1, le=600)
+
+    @field_validator("titulo", "en_una_frase")
+    @classmethod
+    def _obligatorio(cls, valor: str) -> str:
+        return _titulo_no_vacio(valor)
+
+    @field_validator("pasos", "trampas", "ponte_a_prueba")
+    @classmethod
+    def _items(cls, v: list[str]) -> list[str]:
+        if any(len(x) > 1500 for x in v):
+            raise ValueError("cada elemento puede tener como máximo 1500 caracteres")
+        return [x.strip() for x in v if x.strip()]
+
+
 class NivelImportado(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     titulo: str = Field(max_length=200)
     es_calentamiento: bool = False
+    # Ids de conceptos de `teoria` de su sección que se muestran antes de jugar este nivel.
+    conceptos: list[str] = Field(default_factory=list, max_length=20)
     preguntas: list[PreguntaImportada] = Field(default_factory=list, max_length=200)
 
     @field_validator("titulo")
@@ -85,11 +125,27 @@ class SeccionImportada(BaseModel):
 
     titulo: str = Field(max_length=200)
     niveles: list[NivelImportado] = Field(min_length=1, max_length=30)
+    teoria: list[ConceptoTeoria] = Field(default_factory=list, max_length=60)
 
     @field_validator("titulo")
     @classmethod
     def _titulo(cls, valor: str) -> str:
         return _titulo_no_vacio(valor)
+
+    @model_validator(mode="after")
+    def _referencias(self) -> "SeccionImportada":
+        ids = [c.id for c in self.teoria]
+        repetidos = sorted({i for i in ids if ids.count(i) > 1})
+        if repetidos:
+            raise ValueError(f"conceptos de teoría repetidos: {', '.join(repetidos)}")
+        for n in self.niveles:
+            faltan = [c for c in n.conceptos if c not in ids]
+            if faltan:
+                raise ValueError(
+                    f"el nivel «{n.titulo}» cita conceptos que no están en la teoría de su sección: "
+                    + ", ".join(faltan)
+                )
+        return self
 
 
 class CursoImportado(BaseModel):
@@ -103,6 +159,14 @@ class CursoImportado(BaseModel):
     @classmethod
     def _titulo(cls, valor: str) -> str:
         return _titulo_no_vacio(valor)
+
+    @model_validator(mode="after")
+    def _ids_de_teoria_unicos(self) -> "CursoImportado":
+        ids = [c.id for s in self.secciones for c in s.teoria]
+        repetidos = sorted({i for i in ids if ids.count(i) > 1})
+        if repetidos:
+            raise ValueError(f"conceptos de teoría repetidos entre secciones: {', '.join(repetidos)}")
+        return self
 
 
 class EdicionPregunta(BaseModel):

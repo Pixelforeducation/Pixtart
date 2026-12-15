@@ -200,6 +200,8 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
   // ---- flujo
   const pregunta = intento?.preguntas[idx];
 
+  // BUG-016: el aviso «mostrar» en curso; `responder` lo espera para no adelantarse.
+  const mostrando = useRef<Promise<void> | null>(null);
   const irA = useCallback(async (i: number, actual: Monstruo | null) => {
     if (!intento || !info) return;
     if (i >= intento.preguntas.length) return cerrarRef.current();
@@ -226,8 +228,11 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
     inicio.current = Date.now();
     const q = intento.preguntas[i];
     if (reanudo && reanudo.idx === i && q) inicio.current -= Math.max(0, q.tiempo_s - reanudo.restante) * 1000;
+    // BUG-010: el reloj del servidor empieza ahora, después de las animaciones del monstruo y de
+    // leer la explicación anterior; si no, un acierto llegaba como «tiempo agotado».
+    else if (q) mostrando.current = api.mostrarPregunta?.(intento.intento_id, q.id).catch(() => {}) ?? null;
     setFase("desafio");
-  }, [intento, info, seccion, furia, sfx, reanudo]);
+  }, [api, intento, info, seccion, furia, sfx, reanudo]);
 
   /** Primer paso tras la intro: desde 0 o, si se retomó, desde la primera pregunta sin responder. */
   const empezar = () => {
@@ -255,13 +260,23 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
   const cerrarRef = useRef(cerrar);
   cerrarRef.current = cerrar;
 
+  // BUG-013: seguro síncrono contra el doble clic. `fase` es estado de React y dos clics en el
+  // mismo instante lo ven todavía en «desafio»; sin esto se mandaban dos respuestas y el golpe
+  // contaba dos veces. Se libera solo si el envío falla (para poder reintentar).
+  const enviando = useRef<string | null>(null);
   const responder = useCallback(async (r: RespuestaPregunta | null) => {
     if (!intento || !pregunta || !prog || fase !== "desafio") return;
+    const clave = `${intento.intento_id}:${pregunta.id}`;
+    if (enviando.current === clave) return;
+    enviando.current = clave;
     setFase("resolviendo");
     let res: RespuestaFinal;
     try {
-      res = (await api.responder(intento.intento_id, { pregunta_id: pregunta.id, respuesta: r, tiempo_ms: Date.now() - inicio.current })) as RespuestaFinal;
+      const tiempo_ms = Date.now() - inicio.current;
+      await mostrando.current;
+      res = (await api.responder(intento.intento_id, { pregunta_id: pregunta.id, respuesta: r, tiempo_ms })) as RespuestaFinal;
     } catch (e) {
+      enviando.current = null;
       setError(mensajeError(e));
       setFase("desafio");
       return;
@@ -283,7 +298,7 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
     } else {
       setRacha(0); setCritico(false);
       sfx("herido");
-      setAnuncio(r === null ? "Se acabó el tiempo. El monstruo te golpea." : `Incorrecto. El monstruo te golpea. Te quedan ${nuevo.corazones} corazones.`);
+      setAnuncio(r === null || res.tiempo_agotado ? "Se acabó el tiempo. El monstruo te golpea." : `Incorrecto. El monstruo te golpea. Te quedan ${nuevo.corazones} corazones.`);
       await vistaRef.current?.fallo();
     }
     setFase("feedback");
@@ -517,7 +532,7 @@ export default function NivelFinal({ modoInicial, api: apiProp }: PropsNivelFina
           {error && <p className="error" role="alert">{error}</p>}
           {fase === "feedback" && resultado && (
             <div className={`feedback ${resultado.correcta ? "exito" : "error"} nf-feedback`} role="status">
-              <p className="nf-veredicto">{resultado.correcta ? (critico ? "¡GOLPE CRÍTICO!" : "¡Golpe certero!") : "¡El monstruo te golpea!"}</p>
+              <p className="nf-veredicto">{resultado.correcta ? (critico ? "¡GOLPE CRÍTICO!" : "¡Golpe certero!") : resultado.tiempo_agotado ? "¡Se acabó el tiempo! El monstruo te golpea." : "¡El monstruo te golpea!"}</p>
               {!resultado.correcta && <p>Respuesta correcta: <strong>{textoRespuesta(resultado.respuesta_correcta, pregunta.opciones, pregunta.tipo)}</strong></p>}
               {resultado.explicacion && <p>{resultado.explicacion}</p>}
               <button ref={continuarBtn} type="button" className="boton" onClick={() => void continuar()}>Continuar</button>

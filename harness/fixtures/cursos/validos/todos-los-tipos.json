@@ -1,0 +1,23 @@
+{
+  "titulo": "Fixture: todos los tipos",
+  "tema": "Prueba",
+  "secciones": [
+    {
+      "titulo": "Sección 1",
+      "niveles": [
+        {
+          "titulo": "Nivel 1",
+          "preguntas": [
+            {"tipo": "multiple_choice", "enunciado": "¿Capital de Francia?", "opciones": ["París", "Roma", "Lima"], "respuesta": 0, "explicacion": "París es la capital.", "dificultad": 1},
+            {"tipo": "true_false", "enunciado": "El agua hierve a 100 °C al nivel del mar.", "respuesta": true, "explicacion": "A 1 atm.", "dificultad": 1},
+            {"tipo": "fill_text", "enunciado": "Ciudad del Louvre:", "respuesta": ["París"], "explicacion": "El Louvre está en París.", "dificultad": 2},
+            {"tipo": "fill_code", "enunciado": "Asigna 1 a x en Python:", "respuesta": ["x = 1"], "explicacion": "Asignación simple.", "dificultad": 2},
+            {"tipo": "numeric", "enunciado": "¿Cuántos metros tiene un kilómetro? (sin comas)", "respuesta": 1000, "tolerancia": 0, "explicacion": "1 km = 1000 m.", "dificultad": 1},
+            {"tipo": "ordering", "enunciado": "Ordena de menor a mayor:", "opciones": ["uno", "dos", "tres"], "respuesta": [0, 1, 2], "explicacion": "1 < 2 < 3.", "dificultad": 1},
+            {"tipo": "open", "enunciado": "Explica qué es una variable.", "respuesta": "Un nombre que guarda un valor.", "explicacion": "Referencia.", "dificultad": 3}
+          ]
+        }
+      ]
+    }
+  ]
+}

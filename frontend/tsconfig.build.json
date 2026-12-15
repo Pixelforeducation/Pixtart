@@ -1,0 +1,5 @@
+{
+  "//": "Para `npm run build` (y Docker, que solo copia frontend/): sin pruebas, que leen harness/fixtures/ fuera de esta carpeta. `make verify` revisa todo con tsconfig.json.",
+  "extends": "./tsconfig.json",
+  "exclude": ["src/test", "src/**/*.test.ts", "src/**/*.test.tsx"]
+}

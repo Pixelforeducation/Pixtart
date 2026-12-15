@@ -15,10 +15,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.llm.base import ClienteLLM, ErrorLLM, Uso
-from app.models.cursos import Curso, Documento, Nivel, Pregunta, Seccion, Trabajo
+from app.models.cursos import ConceptoTeoria, Curso, Documento, Nivel, Pregunta, Seccion, Trabajo
 from app.pipeline import prompts
 from app.pipeline.barajado import barajar
 from app.pipeline.dependencias import clases_limite, mensaje_limite, servicios
+from app.pipeline.esquemas import CursoImportado
 from app.pipeline.extraccion import aplicar_ocr, extraer_texto, paginas_escaneadas
 from app.pipeline.fragmentos import dividir, fragmentos_en_rango
 from app.pipeline.validacion import tiempo_por_defecto, validar_lote
@@ -519,3 +520,68 @@ def regenerar_pregunta(
         _estado(db, t, "listo", 100, "Pregunta regenerada.")
 
     _ejecutar(db, t, cuerpo)
+
+
+def importar(db: Session, usuario_id: str, cuerpo: CursoImportado) -> Curso:
+    """Crea el curso importado (preguntas y teoría, F-018) y valida sus preguntas (`validar_curso`
+    hace commit)."""
+    preguntas = [p for s in cuerpo.secciones for n in s.niveles for p in n.preguntas]
+    tipos = list(dict.fromkeys(p.tipo for p in preguntas))
+    curso = Curso(
+        usuario_id=usuario_id,
+        titulo=cuerpo.titulo.strip(),
+        tema=cuerpo.tema.strip(),
+        config={
+            "titulo": cuerpo.titulo.strip(),
+            "num_preguntas": len(preguntas),
+            "dificultad": 3,
+            "tipos": tipos,
+            "instrucciones": "",
+            "repaso": "leitner",
+            "final_n": 10,
+            "final_g": 70,
+        },
+    )
+    for i, seccion in enumerate(cuerpo.secciones):
+        entidad_seccion = Seccion(titulo=seccion.titulo.strip(), orden=i)
+        for j, nivel in enumerate(seccion.niveles):
+            entidad_nivel = Nivel(
+                titulo=nivel.titulo.strip(),
+                orden=j,
+                es_calentamiento=nivel.es_calentamiento,
+                es_final=False,
+                resumen="",
+            )
+            for k, pregunta in enumerate(nivel.preguntas):
+                datos = pregunta.model_dump(exclude_none=True)
+                if pregunta.tipo == "numeric":
+                    datos.setdefault("tolerancia", 0)
+                datos["tiempo_s"] = pregunta.tiempo_s or tiempo_por_defecto(
+                    pregunta.tipo, pregunta.dificultad, pregunta.enunciado
+                )
+                entidad_nivel.preguntas.append(Pregunta(orden=k, **datos))
+            entidad_seccion.niveles.append(entidad_nivel)
+        curso.secciones.append(entidad_seccion)
+    db.add(curso)
+    db.flush()
+    # Teoría (F-018): cada concepto recuerda qué niveles de su sección lo muestran.
+    for seccion, entidad_seccion in zip(cuerpo.secciones, curso.secciones, strict=True):
+        for orden, concepto in enumerate(seccion.teoria):
+            niveles = [
+                entidad_nivel.id
+                for nivel, entidad_nivel in zip(seccion.niveles, entidad_seccion.niveles, strict=True)
+                if concepto.id in nivel.conceptos
+            ]
+            db.add(
+                ConceptoTeoria(
+                    curso_id=curso.id,
+                    seccion_id=entidad_seccion.id,
+                    clave=concepto.id,
+                    orden=orden,
+                    datos=concepto.model_dump(exclude={"id"}),
+                    niveles=niveles,
+                )
+            )
+    db.flush()
+    validar_curso(db, curso)
+    return curso

@@ -1,0 +1,57 @@
+{
+ "$espera": {
+  "estado": 422,
+  "mensaje": "c-dup"
+ },
+ "titulo": "Id repetido entre secciones",
+ "secciones": [
+  {
+   "titulo": "A",
+   "teoria": [
+    {
+     "id": "c-dup",
+     "titulo": "Uno",
+     "en_una_frase": "Uno en una frase."
+    }
+   ],
+   "niveles": [
+    {
+     "titulo": "N",
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "e",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titulo": "B",
+   "teoria": [
+    {
+     "id": "c-dup",
+     "titulo": "Dos",
+     "en_una_frase": "Dos en una frase."
+    }
+   ],
+   "niveles": [
+    {
+     "titulo": "N2",
+     "preguntas": [
+      {
+       "tipo": "true_false",
+       "enunciado": "e2",
+       "respuesta": true,
+       "explicacion": "Ver la teoría.",
+       "dificultad": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

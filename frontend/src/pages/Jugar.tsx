@@ -65,7 +65,7 @@ const BIEN = ["¡Así se hace!", "¡Exacto!", "¡Brillante!", "¡Lo tienes!", "�
 const RACHA = ["¡Imparable!", "¡Qué racha!", "¡Estás en llamas!", "¡Sigue así!"];
 const MAL = ["Mira la correcta: así se aprende.", "Tranquilo, de los errores se aprende.", "Buen intento, sigamos.", "¡Ánimo! La próxima es tuya."];
 const CASI = ["¡Casi! Estuviste muy cerca.", "¡Uf, por poquito!", "¡Casi casi! Ya casi la tienes."];
-const TIEMPO = "¡Se acabó el tiempo! No pasa nada.";
+const TIEMPO = "¡Se acabó el tiempo! Cuenta como error; mira la correcta.";
 
 /** Estado reconstruido al retomar una partida pausada (v0.3): primera sin responder, marcas, aciertos y XP. */
 export function restaurarProgreso(preguntas: PreguntaJugable[], prog: ProgresoReanudado) {
@@ -104,6 +104,10 @@ export function Jugar() {
   const [cofre, setCofre] = useState<CofreAbierto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Guarda síncrona (BUG-006): `enviando` se lee del render anterior, así que dos disparos en el
+  // mismo instante (clic + Enter, clic + temporizador) pasarían los dos. El ref se ve al momento.
+  // Guarda la clave «intento:pregunta» en vuelo o ya respondida; solo se libera si el envío falla.
+  const enviandoRef = useRef<string | null>(null);
   const [calentamiento, setCalentamiento] = useState(false);
   // Sensación de juego
   const [racha, setRacha] = useState(0);
@@ -212,6 +216,19 @@ export function Jugar() {
 
   const pregunta = intento?.preguntas[idx];
 
+  // BUG-010: el tiempo de cada pregunta empieza cuando se ve, no al responder la anterior (leer la
+  // explicación no debe agotarlo). Una pregunta retomada ya trae su tiempo del servidor.
+  // BUG-016: el aviso «mostrar» en curso; la respuesta lo espera para no llegar antes que él (si
+  // no, el servidor mediría desde la pregunta anterior).
+  const mostrando = useRef<Promise<void> | null>(null);
+  const intentoId = intento?.intento_id;
+  const preguntaId = pregunta?.id;
+  useEffect(() => {
+    if (!intentoId || preguntaId === undefined || resultado) return;
+    if (reanudo && reanudo.idx === idx) return;
+    mostrando.current = api.mostrarPregunta(intentoId, preguntaId).catch(() => {});
+  }, [api, intentoId, preguntaId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const celebrar = useCallback((res: ResultadoRespuesta, nuevaRacha: number, vidaPerdida: boolean) => {
     // Breve "hit-stop": la loseta se congela un instante antes de que estallen los efectos.
     setTimeout(() => {
@@ -227,15 +244,18 @@ export function Jugar() {
   }, []);
 
   const responder = useCallback(async (r: RespuestaPregunta | null) => {
-    if (!intento || !pregunta || resultado || enviando) return;
+    const clave = intento && pregunta ? `${intento.intento_id}:${pregunta.id}` : null;
+    if (!intento || !pregunta || resultado || enviando || enviandoRef.current === clave) return;
+    enviandoRef.current = clave;
     setEnviando(true);
     saltarTecleo.current();
     try {
       const tiempo = Date.now() - inicio.current;
+      await mostrando.current;
       const res = await api.responder(intento.intento_id, { pregunta_id: pregunta.id, respuesta: r, tiempo_ms: tiempo });
       const vidaPerdida = res.vidas < vidas;
       const nuevaRacha = siguienteRacha(racha, res.correcta);
-      const cerca = !res.correcta && esCasi(pregunta.tipo, r, res.respuesta_correcta, pregunta.tolerancia);
+      const cerca = !res.correcta && !res.tiempo_agotado && esCasi(pregunta.tipo, r, res.respuesta_correcta, pregunta.tolerancia);
       setResultado(res);
       setVidas(res.vidas);
       setMascota(res.mascota);
@@ -248,7 +268,7 @@ export function Jugar() {
       setReaccion(res.correcta ? "acierto" : "error");
       setHerido(vidaPerdida);
       setRapido(res.correcta && tiempo < pregunta.tiempo_s * 1000 * 0.35);
-      setComentario(res.correcta ? alAzar(nuevaRacha >= 3 ? RACHA : BIEN) : r === null ? TIEMPO : alAzar(cerca ? CASI : MAL));
+      setComentario(res.correcta ? alAzar(nuevaRacha >= 3 ? RACHA : BIEN) : r === null || res.tiempo_agotado ? TIEMPO : alAzar(cerca ? CASI : MAL));
       if (res.mascota_evento?.evoluciono) {
         setEvoluciono(res.mascota_evento.etapa);
         setTimeout(() => tocar("subirNivel"), 700);
@@ -256,6 +276,7 @@ export function Jugar() {
       celebrar(res, nuevaRacha, vidaPerdida);
       setTimeout(() => siguienteBtn.current?.focus(), 0);
     } catch (e) {
+      enviandoRef.current = null; // se puede reintentar
       setError(mensajeError(e));
     } finally {
       setEnviando(false);
@@ -448,7 +469,7 @@ export function Jugar() {
         <div className={`feedback jg-feedback ${resultado.correcta ? "bien" : "mal"} ${casi ? "jg-casi" : ""}`} role="status" aria-live="polite">
           <div className="jg-fb-cabeza">
             <span className="jg-fb-icono" aria-hidden="true">{resultado.correcta ? "✓" : casi ? "~" : "✗"}</span>
-            <h2>{resultado.correcta ? "¡Correcto!" : casi ? "¡Casi! Incorrecto" : "Incorrecto"}</h2>
+            <h2>{resultado.correcta ? "¡Correcto!" : resultado.tiempo_agotado ? "Se acabó el tiempo" : casi ? "¡Casi! Incorrecto" : "Incorrecto"}</h2>
           </div>
           <div className="jg-chips">
             {resultado.xp_ganada > 0 && <span className="jg-chip jg-chip-xp">+{resultado.xp_ganada} XP</span>}

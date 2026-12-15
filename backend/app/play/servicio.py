@@ -49,6 +49,9 @@ from app.play.pista import ErrorPista, GeneradorPista
 
 PREGUNTAS_POR_NIVEL = 10
 MARGEN_SERVIDOR_S = 2
+#: Margen para el tiempo que mide el navegador (BUG-011): cubre el intervalo de 250 ms del
+#: temporizador y el render, no más (un segundo de más sigue siendo «tiempo agotado»).
+MARGEN_CLIENTE_S = 0.5
 SEGUNDOS_POCION_TIEMPO = 10
 COMIDA_INICIAL = 5
 COMIDA_POR_ITEM = 5
@@ -521,6 +524,24 @@ class Juego:
         self._poner_entrada(it, i, e)
         self.db.commit()
 
+    def mostrar(self, intento_id: str, pregunta_id: str) -> None:
+        """La UI avisa que la pregunta en curso ya está en pantalla: su reloj empieza aquí
+        (BUG-010). Antes empezaba al responder la anterior, así que leer la explicación o ver
+        una animación consumía el tiempo de la siguiente y un acierto salía «incorrecto».
+        Solo cuenta una vez por pregunta (no se puede pedir tiempo infinito); si no es la
+        pregunta en curso o está pausada, no hace nada."""
+        it = self._intento(intento_id)
+        i = self._idx_en_curso(it)
+        if i is None:
+            return
+        e = dict(it.preguntas[i])
+        if str(e["pregunta_id"]) != str(pregunta_id) or e.get("mostrada_en") or e.get("pausada_en"):
+            return
+        e["mostrada_en"] = self.ahora.isoformat()
+        self._poner_entrada(it, i, e)
+        it.reloj_desde = self.ahora
+        self.db.commit()
+
     def _reanudar_reloj(self, it: IntentoNivel) -> None:
         """Si la partida está pausada, mueve `reloj_desde` para que el tiempo pausado no cuente."""
         for i, e in enumerate(it.preguntas):
@@ -763,7 +784,23 @@ class Juego:
         self._reanudar_reloj(it)
         i, e = self._entrada(it, pregunta_id)
         if e["respondida"]:
-            raise AccionInvalida("Ya respondiste esa pregunta.")
+            # Idempotente (BUG-006): un doble envío devuelve el veredicto ya registrado, sin
+            # cobrar vidas ni dar XP otra vez. Cuenta la primera respuesta.
+            pf = self._pregunta(e)
+            repetida = {
+                "correcta": bool(e.get("correcta")),
+                "tiempo_agotado": bool(e.get("timeout")),
+                "respuesta_correcta": _json_respuesta(pf.pregunta.respuesta),
+                "explicacion": pf.explicacion,
+                "vidas": self.vidas.vidas,
+                "mascota": self._vista_mascota(),
+                "xp_ganada": int(e.get("xp_ganada") or 0),
+                "mascota_evento": None,
+                "repetida": True,
+            }
+            if it.es_final:
+                repetida["final"] = self._progreso_final(it)
+            return repetida
         if it.es_final and self._progreso_final(it)["resultado"] == "derrota":
             raise AccionInvalida("El examen terminó: el aprobado ya no es alcanzable.")
         pf = self._pregunta(e)
@@ -771,7 +808,10 @@ class Juego:
 
         limite = e["tiempo_s"] + (it.segundos_extra or 0)
         transcurrido = (self.ahora - serial.utc(it.reloj_desde)).total_seconds()
-        timeout = transcurrido > limite + MARGEN_SERVIDOR_S or max(tiempo_ms, 0) / 1000 > limite
+        timeout = (
+            transcurrido > limite + MARGEN_SERVIDOR_S
+            or max(tiempo_ms, 0) / 1000 > limite + MARGEN_CLIENTE_S
+        )
 
         if respuesta is None:  # el cliente agotó el tiempo
             timeout = True
@@ -819,6 +859,9 @@ class Juego:
         self.guardar()
         salida = {
             "correcta": correcta,
+            # BUG-012: si fue por tiempo la UI lo dice, en vez de «incorrecto» junto a una opción
+            # que el jugador eligió bien.
+            "tiempo_agotado": timeout,
             "respuesta_correcta": _json_respuesta(p.respuesta),
             "explicacion": pf.explicacion,
             "vidas": self.vidas.vidas,

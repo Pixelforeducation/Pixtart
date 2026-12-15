@@ -29,6 +29,8 @@ export interface Api {
 
   estado(): Promise<T.Estado>;
   camino(cursoId: Id): Promise<T.Camino>;
+  /** F-018: `GET /cursos/{id}/teoria` → teoría por sección y concepto. */
+  teoria(cursoId: Id): Promise<T.TeoriaCurso>;
   iniciarNivel(nivelId: Id): Promise<T.IntentoIniciado>;
   responder(intentoId: Id, e: { pregunta_id: Id; respuesta: T.RespuestaPregunta | null; tiempo_ms: number }): Promise<T.ResultadoRespuesta>;
   revisarRespuesta(intentoId: Id, preguntaId: Id, respuesta: string, imagen: File): Promise<{ retroalimentacion: string }>;
@@ -46,6 +48,11 @@ export interface Api {
    * Con `keepalive` la petición sobrevive a cerrar o recargar la página (`pagehide`).
    */
   pausar(intentoId: Id, opciones?: { keepalive?: boolean }): Promise<void>;
+  /**
+   * `POST /juego/intentos/{id}/mostrar {pregunta_id}` → 204. Avisa que la pregunta ya está en
+   * pantalla: su tiempo empieza aquí y no al responder la anterior (BUG-010).
+   */
+  mostrarPregunta(intentoId: Id, preguntaId: Id): Promise<void>;
   /** v0.3: `POST /juego/equipo {item_id}` → Estado. Pone un arma/armadura/ropa poseída en su ranura. */
   equipar(itemId: string): Promise<T.Estado>;
   /** v0.3: `POST /juego/equipo/quitar {ranura}` → Estado. */
@@ -88,7 +95,15 @@ async function pedir<R>(metodo: string, ruta: string, cuerpo?: unknown, keepaliv
   if (res.status === 401 && token) guardarToken(null);
   if (res.status === 204) return undefined as R;
   const texto = await res.text();
-  const datos = texto ? JSON.parse(texto) : undefined;
+  let datos: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  try {
+    datos = texto ? JSON.parse(texto) : undefined;
+  } catch {
+    // BUG-009: un 500 o un proxy caído responden texto o HTML; nunca mostrar «not valid JSON».
+    throw new ErrorApi(res.status, res.ok
+      ? "El servidor respondió algo inesperado. Inténtalo de nuevo."
+      : `El servidor tuvo un problema (error ${res.status}). Inténtalo de nuevo en un momento.`);
+  }
   if (!res.ok) throw new ErrorApi(res.status, mensajeDeDetalle(datos?.detail, res.status));
   return datos as R;
 }
@@ -122,6 +137,7 @@ export const apiHttp: Api = {
 
   estado: () => pedir("GET", "/juego/estado"),
   camino: (c) => pedir("GET", `/juego/cursos/${c}/camino`),
+  teoria: (c) => pedir("GET", `/cursos/${c}/teoria`),
   iniciarNivel: (n) => pedir("POST", `/juego/niveles/${n}/iniciar`),
   responder: (i, e) => pedir("POST", `/juego/intentos/${i}/responder`, e),
   revisarRespuesta: (i, pregunta_id, respuesta, imagen) => {
@@ -140,6 +156,7 @@ export const apiHttp: Api = {
   equiparMascota: (mascota_id) => pedir("POST", "/juego/mascotas/equipar", { mascota_id }),
   elegirPaleta: (paleta_id) => pedir("POST", "/juego/paleta", { paleta_id }),
   pausar: (i, o) => pedir("POST", `/juego/intentos/${i}/pausar`, undefined, o?.keepalive ?? false),
+  mostrarPregunta: (i, p) => pedir("POST", `/juego/intentos/${i}/mostrar`, { pregunta_id: p }),
   equipar: (item_id) => pedir("POST", "/juego/equipo", { item_id }),
   desequipar: (ranura) => pedir("POST", "/juego/equipo/quitar", { ranura }),
   guardarAjustesJuego: (e) => pedir("POST", "/juego/ajustes", e),
