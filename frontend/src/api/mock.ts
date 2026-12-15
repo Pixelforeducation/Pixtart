@@ -701,7 +701,7 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
         ec.consumidoMs = 0;
         ec.ayudasAntes = m?.ayudas_restantes_nivel ?? 0;
       }
-      return clonar({ correcta, respuesta_correcta: q.respuesta, explicacion: q.explicacion, vidas: estado.vidas, mascota: estado.mascota, xp_ganada: xp, mascota_evento });
+      return clonar({ correcta, tiempo_agotado: false, respuesta_correcta: q.respuesta, explicacion: q.explicacion, vidas: estado.vidas, mascota: estado.mascota, xp_ganada: xp, mascota_evento });
     },
     async revisarRespuesta(_iid, _preguntaId, _respuesta, _imagen) {
       return { retroalimentacion: "Revisión de demostración: compara tu procedimiento con la explicación." };
@@ -842,6 +842,10 @@ export function crearMock(op: OpcionesMock = {}): Api & { _datos: unknown } {
       return clonar(estado);
     },
     // ---- v0.3 (stubs mínimos; cada función los afina) ----
+    async mostrarPregunta(iid) {
+      // Como el servidor: el tiempo de la pregunta empieza cuando se muestra (BUG-010).
+      for (const ec of juego03.enCurso.values()) if (ec.iid === String(iid) && !ec.pausada) ec.relojDesde = ahora();
+    },
     async pausar(iid) {
       // Congela el reloj de la pregunta en curso; `iniciarNivel` de ese nivel la retoma.
       for (const ec of juego03.enCurso.values()) {

@@ -78,7 +78,8 @@ debe revisar y publicar como cualquier otro curso.
 | GET | /juego/estado | — | `Estado` (abajo) |
 | GET | /juego/cursos/{id}/camino | — | `{secciones: [{id, titulo, niveles: [{id, titulo, estado: "bloqueado"\|"disponible"\|"actual"\|"completado", tipo: "calentamiento"\|"leccion"\|"cofre"}]}]}` |
 | POST | /juego/niveles/{id}/iniciar | — | `{intento_id, preguntas: [PreguntaJugable]}` (sin respuesta correcta) |
-| POST | /juego/intentos/{id}/responder | `{pregunta_id, respuesta, tiempo_ms}` | `{correcta, respuesta_correcta, explicacion, vidas, mascota: EstadoMascota, xp_ganada}`. Idempotente: repetir la misma pregunta devuelve el primer veredicto con `repetida: true` y no cobra vidas ni da XP otra vez |
+| POST | /juego/intentos/{id}/responder | `{pregunta_id, respuesta, tiempo_ms}` | `{correcta, tiempo_agotado, respuesta_correcta, explicacion, vidas, mascota: EstadoMascota, xp_ganada}`. `tiempo_agotado` dice si se calificó mal por tiempo (BUG-012). Idempotente: repetir la misma pregunta devuelve el primer veredicto con `repetida: true` y no cobra vidas ni da XP otra vez |
+| POST | /juego/intentos/{id}/mostrar | `{pregunta_id}` | 204. La pregunta en curso ya está en pantalla: su reloj empieza aquí y no al responder la anterior (BUG-010). Solo cuenta la primera vez por pregunta |
 | POST | /juego/intentos/{id}/revisar | multipart: `pregunta_id`, `respuesta`, `imagen` | `{retroalimentacion}` (requiere API key BYOK; foto JPG/PNG/WebP ≤ 5 MB en todos los tipos salvo `multiple_choice` y `true_false`) |
 | POST | /juego/intentos/{id}/ayuda | `{pregunta_id}` | `{tipo_ayuda, datos}` (p. ej. `{"eliminar_opcion": 2}`); 409 si no hay ayuda disponible |
 | POST | /juego/intentos/{id}/terminar | — | `{xp_ganada, monedas, drop?: Item, cofre?: Cofre, perfecto: bool, vidas}` |

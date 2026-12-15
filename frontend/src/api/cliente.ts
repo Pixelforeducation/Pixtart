@@ -46,6 +46,11 @@ export interface Api {
    * Con `keepalive` la petición sobrevive a cerrar o recargar la página (`pagehide`).
    */
   pausar(intentoId: Id, opciones?: { keepalive?: boolean }): Promise<void>;
+  /**
+   * `POST /juego/intentos/{id}/mostrar {pregunta_id}` → 204. Avisa que la pregunta ya está en
+   * pantalla: su tiempo empieza aquí y no al responder la anterior (BUG-010).
+   */
+  mostrarPregunta(intentoId: Id, preguntaId: Id): Promise<void>;
   /** v0.3: `POST /juego/equipo {item_id}` → Estado. Pone un arma/armadura/ropa poseída en su ranura. */
   equipar(itemId: string): Promise<T.Estado>;
   /** v0.3: `POST /juego/equipo/quitar {ranura}` → Estado. */
@@ -148,6 +153,7 @@ export const apiHttp: Api = {
   equiparMascota: (mascota_id) => pedir("POST", "/juego/mascotas/equipar", { mascota_id }),
   elegirPaleta: (paleta_id) => pedir("POST", "/juego/paleta", { paleta_id }),
   pausar: (i, o) => pedir("POST", `/juego/intentos/${i}/pausar`, undefined, o?.keepalive ?? false),
+  mostrarPregunta: (i, p) => pedir("POST", `/juego/intentos/${i}/mostrar`, { pregunta_id: p }),
   equipar: (item_id) => pedir("POST", "/juego/equipo", { item_id }),
   desequipar: (ranura) => pedir("POST", "/juego/equipo/quitar", { ranura }),
   guardarAjustesJuego: (e) => pedir("POST", "/juego/ajustes", e),

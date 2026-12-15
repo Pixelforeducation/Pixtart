@@ -144,6 +144,12 @@ async def revisar_respuesta(
     )
 
 
+@router.post("/intentos/{intento_id}/mostrar", status_code=204)
+def mostrar(intento_id: str, cuerpo: PorPregunta, j: Juego = Depends(juego)) -> Response:
+    _ejecutar(j.mostrar, intento_id, cuerpo.pregunta_id)
+    return Response(status_code=204)
+
+
 @router.post("/intentos/{intento_id}/pausar", status_code=204)
 def pausar(intento_id: str, j: Juego = Depends(juego)) -> Response:
     _ejecutar(j.pausar, intento_id)

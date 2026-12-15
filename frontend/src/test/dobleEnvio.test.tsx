@@ -29,3 +29,39 @@ describe("BUG-006: doble envío", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+describe("BUG-010: el tiempo de cada pregunta empieza cuando se muestra", () => {
+  it("avisa «mostrar» una vez por pregunta, también después de leer la explicación", async () => {
+    guardarToken("t");
+    const api = crearMock();
+    const mostrar = vi.spyOn(api, "mostrarPregunta");
+    renderCon(<Jugar />, { api, ruta: "/jugar/100?curso=1", patron: "/jugar/:nivelId" });
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: /Clorofila/ }));
+    expect(mostrar).toHaveBeenCalledTimes(1);
+    const primera = mostrar.mock.calls[0][1];
+    await u.click(screen.getByRole("button", { name: "Responder" }));
+    expect(await screen.findByText("¡Correcto!")).toBeInTheDocument();
+    expect(mostrar).toHaveBeenCalledTimes(1); // ver el veredicto no reinicia nada
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    await screen.findByRole("button", { name: /Falso/ });
+    expect(mostrar).toHaveBeenCalledTimes(2);
+    expect(mostrar.mock.calls[1][1]).not.toBe(primera);
+  });
+});
+
+describe("BUG-012: una respuesta buena calificada por tiempo no se ve como «Incorrecto»", () => {
+  it("si el servidor dice tiempo_agotado, el cuadro dice «Se acabó el tiempo»", async () => {
+    guardarToken("t");
+    const api = crearMock();
+    const original = api.responder.bind(api);
+    api.responder = async (iid, cuerpo) => ({ ...(await original(iid, cuerpo)), correcta: false, tiempo_agotado: true, xp_ganada: 0 });
+    renderCon(<Jugar />, { api, ruta: "/jugar/100?curso=1", patron: "/jugar/:nivelId" });
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: /Clorofila/ }));
+    await u.click(screen.getByRole("button", { name: "Responder" }));
+    const estado = await screen.findByRole("heading", { name: "Se acabó el tiempo" });
+    expect(estado).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Incorrecto/ })).not.toBeInTheDocument();
+  });
+});

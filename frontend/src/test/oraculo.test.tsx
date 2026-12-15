@@ -70,3 +70,22 @@ describe("El veredicto no depende solo del color (WCAG 1.4.1)", () => {
     expect(screen.getByRole("button", { name: "A (tu respuesta, incorrecta)" })).toHaveTextContent("✗");
   });
 });
+
+describe("Ordenar: el orden que ve el jugador llega con los índices que el servidor espera", () => {
+  it("ordenar por texto y enviar da la clave correcta aunque la pantalla baraje", async () => {
+    const { corregirLocal } = await import("../lib/correccion");
+    // Servidas así; el orden correcto es «uno, dos, tres» → índices [1, 2, 0].
+    const ord: PreguntaJugable = { id: 9, tipo: "ordering", enunciado: "Ordena", opciones: ["tres", "uno", "dos"], dificultad: 2, tiempo_s: 30 };
+    const onR = vi.fn();
+    render(<PreguntaVista pregunta={ord} onResponder={onR} />);
+    const u = userEvent.setup();
+    const textos = () => screen.getAllByTestId("paso").map((li) => li.querySelector(".texto")!.textContent);
+    for (const [pos, palabra] of ["uno", "dos", "tres"].entries()) {
+      while (textos().indexOf(palabra) > pos) await u.click(screen.getByRole("button", { name: `Subir «${palabra}»` }));
+    }
+    expect(textos()).toEqual(["uno", "dos", "tres"]);
+    await u.click(screen.getByRole("button", { name: "Enviar respuesta" }));
+    expect(onR).toHaveBeenCalledWith([1, 2, 0]);
+    expect(corregirLocal("ordering", [1, 2, 0], onR.mock.calls[0][0])).toBe(true);
+  });
+});

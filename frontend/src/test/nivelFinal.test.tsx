@@ -1,6 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import NivelFinal from "../nivel-final";
 import { crearApiDemo } from "../nivel-final/demo";
 import { aplicarRespuesta, calcularProgreso, encuentroDe, enFuria, medidas, planEncuentros, requeridas } from "../nivel-final/logica";
@@ -103,5 +103,45 @@ describe("NivelFinal (demo, sin canvas)", () => {
     await u.click(await screen.findByRole("button", { name: "Continuar" }));
     await waitFor(() => expect(screen.getByText("Esta vez no")).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+  });
+
+  it("BUG-010: avisa «mostrar» al aparecer cada pregunta, después de las animaciones", async () => {
+    const mostrar = vi.fn(async () => {});
+    renderCon(<NivelFinal modoInicial="sin-canvas" api={{ ...crearApiDemo(), mostrarPregunta: mostrar }} />, ruta);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "¡A la aventura!" }));
+    await screen.findByRole("button", { name: /Verdadero/ });
+    expect(mostrar).toHaveBeenCalledTimes(1);
+    await responderMC(u, /Verdadero/);
+    await screen.findByRole("button", { name: /Cualquier carácter/ });
+    expect(mostrar).toHaveBeenCalledTimes(2);
+    expect(mostrar.mock.calls.map((c) => (c as unknown[])[1])).toEqual(["d1", "d2"]);
+  });
+
+  it("BUG-012: una respuesta buena calificada por tiempo dice «Se acabó el tiempo»", async () => {
+    const demo = crearApiDemo();
+    const api = { ...demo, responder: async (...a: Parameters<typeof demo.responder>) => ({ ...(await demo.responder(...a)), correcta: false, tiempo_agotado: true }) };
+    renderCon(<NivelFinal modoInicial="sin-canvas" api={api} />, ruta);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "¡A la aventura!" }));
+    await u.click(await screen.findByRole("button", { name: /Verdadero/ }));
+    await u.click(screen.getByRole("button", { name: "Responder" }));
+    expect(await screen.findByText(/Se acabó el tiempo! El monstruo te golpea/)).toBeInTheDocument();
+  });
+
+  it("BUG-013: dos clics en el mismo instante mandan una sola respuesta y el golpe cuenta una vez", async () => {
+    const demo = crearApiDemo();
+    const responder = vi.fn(async (...a: Parameters<typeof demo.responder>) => {
+      await new Promise((r) => setTimeout(r, 30)); // red lenta
+      return demo.responder(...a);
+    });
+    renderCon(<NivelFinal modoInicial="sin-canvas" api={{ ...demo, responder }} />, ruta);
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole("button", { name: "¡A la aventura!" }));
+    await u.click(await screen.findByRole("button", { name: /Verdadero/ }));
+    const boton = screen.getByRole("button", { name: "Responder" });
+    await act(async () => { boton.click(); boton.click(); });
+    expect(await screen.findByText("¡Golpe certero!")).toBeInTheDocument();
+    expect(responder).toHaveBeenCalledTimes(1);
   });
 });

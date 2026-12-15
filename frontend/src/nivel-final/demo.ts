@@ -6,7 +6,8 @@ import type { Api, PreguntaJugable, RespuestaPregunta } from "../api";
 import { calcularProgreso, planEncuentros, requeridas, type FinFinal, type IntentoFinal, type RespuestaFinal } from "./logica";
 import { corregirLocal } from "../lib/correccion";
 
-export type ApiFinal = Pick<Api, "iniciarNivel" | "responder" | "revisarRespuesta" | "terminar" | "abrirCofre" | "camino">;
+export type ApiFinal = Pick<Api, "iniciarNivel" | "responder" | "revisarRespuesta" | "terminar" | "abrirCofre" | "camino">
+  & Partial<Pick<Api, "mostrarPregunta">>; // la demo no tiene reloj de servidor
 
 interface PreguntaDemo {
   p: PreguntaJugable;

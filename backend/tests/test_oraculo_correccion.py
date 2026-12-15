@@ -299,3 +299,109 @@ def test_bug_008_iniciar_dos_veces_a_la_vez_no_da_500(client, db, jugador, monke
     r2 = client.post(url, headers=jugador["h"])
     assert r2.status_code == 200, r2.text
     assert r2.json()["intento_id"] == r1.json()["intento_id"]
+
+
+def _respuesta_de(db, servida):
+    guardada = db.get(PreguntaDB, servida["id"])
+    if guardada.tipo in {str(t) for t in TIPOS_ABIERTOS}:
+        return {"autoevaluacion": True}
+    return _respuesta_humana(guardada.tipo, servida["enunciado"], servida.get("opciones"))
+
+
+def test_bug_010_leer_la_explicacion_no_agota_el_tiempo_de_la_siguiente(client, db, jugador):
+    """El jugador responde la 1, se queda leyendo la explicación 2 minutos, pasa a la 2 y la
+    responde bien en 3 s. Debe ser correcta: el tiempo de la 2 empieza cuando se muestra."""
+    from datetime import timedelta
+
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=jugador["h"]).json()
+    url = f"/api/juego/intentos/{ini['intento_id']}"
+    p1, p2 = ini["preguntas"][0], ini["preguntas"][1]
+    r1 = client.post(f"{url}/responder", headers=jugador["h"], json={
+        "pregunta_id": p1["id"], "respuesta": _respuesta_de(db, p1), "tiempo_ms": 2000})
+    assert r1.json()["correcta"] is True
+    lectura = T0 + timedelta(minutes=2)  # leyendo la explicación de la 1
+    app.dependency_overrides[deps.ahora] = lambda: lectura
+    m = client.post(f"{url}/mostrar", headers=jugador["h"], json={"pregunta_id": p2["id"]})
+    assert m.status_code == 204, m.text
+    app.dependency_overrides[deps.ahora] = lambda: lectura + timedelta(seconds=3)
+    r2 = client.post(f"{url}/responder", headers=jugador["h"], json={
+        "pregunta_id": p2["id"], "respuesta": _respuesta_de(db, p2), "tiempo_ms": 3000})
+    assert r2.json()["correcta"] is True, r2.json()
+
+
+def test_bug_010_sin_mostrar_el_servidor_sigue_poniendo_limite(client, db, jugador):
+    """El arreglo no abre una trampa: quien nunca avisa «mostrar» y tarda de verdad, agota."""
+    from datetime import timedelta
+
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=jugador["h"]).json()
+    p1 = ini["preguntas"][0]
+    app.dependency_overrides[deps.ahora] = lambda: T0 + timedelta(minutes=10)
+    r = client.post(f"/api/juego/intentos/{ini['intento_id']}/responder", headers=jugador["h"],
+                    json={"pregunta_id": p1["id"], "respuesta": _respuesta_de(db, p1), "tiempo_ms": 1000})
+    assert r.json()["correcta"] is False
+
+
+def test_bug_010_mostrar_solo_reinicia_una_vez(client, db, jugador):
+    """Llamar «mostrar» muchas veces no da tiempo infinito."""
+    from datetime import timedelta
+
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=jugador["h"]).json()
+    url = f"/api/juego/intentos/{ini['intento_id']}"
+    p1 = ini["preguntas"][0]
+    client.post(f"{url}/mostrar", headers=jugador["h"], json={"pregunta_id": p1["id"]})
+    app.dependency_overrides[deps.ahora] = lambda: T0 + timedelta(minutes=10)
+    client.post(f"{url}/mostrar", headers=jugador["h"], json={"pregunta_id": p1["id"]})
+    r = client.post(f"{url}/responder", headers=jugador["h"],
+                    json={"pregunta_id": p1["id"], "respuesta": _respuesta_de(db, p1), "tiempo_ms": 1000})
+    assert r.json()["correcta"] is False
+
+
+def test_bug_011_clic_en_el_ultimo_instante_cuenta(client, db, jugador):
+    """El navegador mide unos ms de más (render, red). Un clic con la barra aún en pie llega
+    como 30.4 s en una pregunta de 30 s: no debe salir «tiempo agotado». Pasado el margen, sí."""
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=jugador["h"]).json()
+    url = f"/api/juego/intentos/{ini['intento_id']}/responder"
+    p1, p2 = ini["preguntas"][0], ini["preguntas"][1]
+    justo = p1["tiempo_s"] * 1000 + 400
+    r1 = client.post(url, headers=jugador["h"], json={
+        "pregunta_id": p1["id"], "respuesta": _respuesta_de(db, p1), "tiempo_ms": justo})
+    assert r1.json()["correcta"] is True, r1.json()
+    tarde = p2["tiempo_s"] * 1000 + 5000
+    r2 = client.post(url, headers=jugador["h"], json={
+        "pregunta_id": p2["id"], "respuesta": _respuesta_de(db, p2), "tiempo_ms": tarde})
+    assert r2.json()["correcta"] is False
+
+
+def test_bug_012_la_respuesta_dice_si_fue_por_tiempo(client, db, jugador):
+    """Si una respuesta correcta llega tarde, el jugador debe leer «se acabó el tiempo», no
+    «incorrecto» junto a su opción marcada como la correcta. El servidor lo dice explícitamente."""
+    from datetime import timedelta
+
+    curso = crear_curso(db, jugador["u"].id)
+    camino = client.get(f"/api/juego/cursos/{curso.id}/camino", headers=jugador["h"]).json()
+    nivel = next(n for s in camino["secciones"] for n in s["niveles"] if n["estado"] == "actual")
+    ini = client.post(f"/api/juego/niveles/{nivel['id']}/iniciar", headers=jugador["h"]).json()
+    url = f"/api/juego/intentos/{ini['intento_id']}/responder"
+    p1, p2 = ini["preguntas"][0], ini["preguntas"][1]
+    r1 = client.post(url, headers=jugador["h"], json={
+        "pregunta_id": p1["id"], "respuesta": _respuesta_de(db, p1), "tiempo_ms": 1000}).json()
+    assert r1["correcta"] is True and r1["tiempo_agotado"] is False
+    app.dependency_overrides[deps.ahora] = lambda: T0 + timedelta(minutes=10)
+    r2 = client.post(url, headers=jugador["h"], json={
+        "pregunta_id": p2["id"], "respuesta": _respuesta_de(db, p2), "tiempo_ms": 1000}).json()
+    assert r2["correcta"] is False and r2["tiempo_agotado"] is True
+    otra = client.post(url, headers=jugador["h"], json={
+        "pregunta_id": p2["id"], "respuesta": _respuesta_de(db, p2), "tiempo_ms": 1000}).json()
+    assert otra["repetida"] is True and otra["tiempo_agotado"] is True

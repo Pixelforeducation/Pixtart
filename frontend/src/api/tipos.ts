@@ -211,6 +211,8 @@ export interface EventoMascota {
 
 export interface ResultadoRespuesta {
   correcta: boolean;
+  /** BUG-012: se calificó mal porque se acabó el tiempo (aunque la respuesta fuera la buena). */
+  tiempo_agotado?: boolean;
   respuesta_correcta: RespuestaPregunta;
   explicacion: string;
   vidas: number;

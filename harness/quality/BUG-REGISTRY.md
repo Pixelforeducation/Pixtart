@@ -95,3 +95,43 @@ Las pruebas siguen en la suite como regresión. Decisiones aplicadas: P10, P11 y
 - **Arreglo:** `frontend/src/api/cliente.ts` muestra «El servidor tuvo un problema (error 500)…».
 - **Prueba:** `frontend/src/test/clienteErrores.test.ts`.
 
+### BUG-010 · Una respuesta correcta salía roja porque el reloj había empezado antes
+- **Estado:** arreglado (2026-12-14) · **Severidad:** crítica (un acierto se veía como error)
+- **Observado:** el autor, en opción múltiple del nivel final: elige la opción correcta, la opción
+  se pinta como la correcta, pero el cuadro sale rojo y el monstruo ataca.
+- **Causa:** el servidor ponía `reloj_desde` al responder la pregunta anterior. El tiempo de leer la
+  explicación y de las animaciones (caminar, aparecer el monstruo, furia) se restaba a la
+  siguiente; si pasaba el límite más 2 s, el acierto se calificaba como tiempo agotado.
+- **Arreglo:** nueva ruta `POST /juego/intentos/{id}/mostrar {pregunta_id}`: la UI avisa cuando la
+  pregunta ya está en pantalla y su reloj empieza ahí. Cuenta una sola vez por pregunta (no da
+  tiempo infinito) y sin el aviso el servidor sigue poniendo límite. `Jugar.tsx` y
+  `nivel-final/index.tsx` la llaman.
+- **Prueba:** `backend/tests/test_oraculo_correccion.py` → `test_bug_010_*` (3);
+  `frontend/src/test/dobleEnvio.test.tsx` y `nivelFinal.test.tsx` → «BUG-010».
+
+### BUG-011 · Un clic en el último instante salía «tiempo agotado»
+- **Estado:** arreglado (2026-12-14) · **Severidad:** media
+- **Causa:** el tiempo que mide el navegador (`tiempo_ms`) no tenía margen: el temporizador avanza
+  cada 250 ms y el render suma algo, así que un clic con la barra aún visible llegaba como 30.4 s
+  en una pregunta de 30 s.
+- **Arreglo:** `MARGEN_CLIENTE_S = 0.5` en `backend/app/play/servicio.py` (un segundo de más sigue
+  siendo tiempo agotado).
+- **Prueba:** `test_bug_011_clic_en_el_ultimo_instante_cuenta`.
+
+### BUG-012 · Una respuesta buena calificada por tiempo decía «Incorrecto»
+- **Estado:** arreglado (2026-12-14) · **Severidad:** alta
+- **Observado:** cuando el veredicto era por tiempo, la opción elegida se marcaba como la correcta y
+  el cuadro decía «Incorrecto»: parecía que el juego se equivocaba.
+- **Arreglo:** `responder` devuelve `tiempo_agotado`; la UI dice «Se acabó el tiempo» (y no «Casi»).
+- **Prueba:** `test_bug_012_la_respuesta_dice_si_fue_por_tiempo`; en el frontend, «BUG-012» en
+  `dobleEnvio.test.tsx` y `nivelFinal.test.tsx`.
+
+### BUG-013 · En el nivel final un doble clic mandaba la respuesta dos veces
+- **Estado:** arreglado (2026-12-14) · **Severidad:** alta
+- **Causa:** el arreglo de BUG-006 se hizo en `Jugar.tsx` pero el nivel final tiene su propio
+  `responder`, protegido solo por el estado `fase`, que dos clics en el mismo instante ven igual.
+  El golpe y el progreso se contaban dos veces.
+- **Arreglo:** el mismo seguro síncrono (`useRef` con la clave intento:pregunta).
+- **Prueba:** `frontend/src/test/nivelFinal.test.tsx` → «BUG-013».
+- **Lección:** cada pantalla que responde necesita su prueba de doble clic; ver BUG-CATALOG.
+

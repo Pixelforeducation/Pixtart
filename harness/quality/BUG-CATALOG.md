@@ -27,6 +27,9 @@ conviene abrirlas antes de citarlas en un trabajo formal.
 | B2 | Respuestas que llegan fuera de orden pisan el estado más nuevo | [OpenReplay](https://blog.openreplay.com/useeffect-runs-twice/) | Ignorar respuestas de una pregunta que ya no está en pantalla; `AbortController` en efectos |
 | B3 | La UI calcula «correcto» por su cuenta y contradice al servidor | — | Regla O2 de `TEST-STRATEGY.md` |
 | B4 | Temporizador que sigue o se duplica tras pausar o cambiar de pestaña | — | SOS-002; pruebas con `vi.useFakeTimers()` |
+| B5 | El reloj del servidor empieza antes de que la pregunta se vea (explicación, animaciones) y un acierto llega como tiempo agotado | BUG-010 (visto en este proyecto) | El reloj empieza con `POST …/mostrar`; prueba que lee 2 min y responde en 3 s |
+| B6 | Una protección arreglada en una pantalla falta en otra que hace lo mismo | BUG-013 (doble clic arreglado en `Jugar`, no en el nivel final) | Toda pantalla que llama `responder` tiene su prueba de doble clic |
+| B7 | Un veredicto por tiempo se presenta como «Incorrecto» junto a la opción elegida marcada como correcta | BUG-012 | El servidor dice `tiempo_agotado`; la UI muestra el motivo |
 
 ## C. Fechas, rachas y repaso
 

@@ -7,6 +7,21 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+
+## 2026-12-14 · Aciertos que salían rojos en opción múltiple (BUG-010 a 013)
+
+- Reporte del autor: en el nivel final elige la opción correcta, la opción se marca como correcta,
+  pero el cuadro sale rojo y el monstruo ataca.
+- Causa (BUG-010): el reloj del servidor empezaba al responder la pregunta anterior; leer la
+  explicación y las animaciones consumían el tiempo de la siguiente. Nueva ruta `…/mostrar`.
+- Encontrados al investigar: BUG-011 (sin margen para el tiempo del navegador), BUG-012 (el veredicto
+  por tiempo decía «Incorrecto»; ahora `tiempo_agotado` y «Se acabó el tiempo») y BUG-013 (doble
+  clic en el nivel final mandaba dos respuestas).
+- Cada uno con prueba que falla sin el arreglo (mutación comprobada en el frontend).
+- En la app real contra Neon: 25 s leyendo la explicación y la P2 (19 s) respondida bien sale
+  «¡Correcto!»; `mostrar` 204 antes de cada `responder`; sin errores JS.
+- `make verify`: 851 pruebas de backend, 234 de frontend, build OK.
+
 ## 2026-12-14 · Cuenta de prueba llena en Neon
 
 - `backend/app/ejemplo/usuario_prueba.py`: crea o rellena una cuenta con 100 000 monedas, 99 de
