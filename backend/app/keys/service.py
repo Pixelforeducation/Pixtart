@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.keys.cifrado import cifrar, descifrar
 from app.keys.validador import MODELO_POR_DEFECTO, KeyInvalida, ValidadorKey
 from app.models.usuarios import ApiKey, LimitesUso, Usuario, UsoTokens
@@ -89,7 +90,11 @@ def _key_activa(db: Session, usuario_id: str) -> ApiKey | None:
 
 
 def obtener_key_descifrada(db: Session, usuario_id: str) -> str | None:
-    """La key activa en claro, solo para usarla en memoria. None si no hay key activa."""
+    """La key activa en claro, solo para usarla en memoria. None si no hay key activa o si la IA
+    del servidor está apagada (`IA_SERVIDOR`, D-2026-12-14-01): todas las rutas con IA pasan por
+    aquí y se comportan como «sin key»."""
+    if not get_settings().ia_servidor:
+        return None
     k = _key_activa(db, usuario_id)
     if k is None:
         return None

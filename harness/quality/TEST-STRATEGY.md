@@ -37,6 +37,9 @@ espacios) con su valor esperado. Ver `harness/courses/QUESTION-TYPES.md`.
 | --- | --- | --- | --- |
 | Reglas puras | pytest | corrección, XP, vidas, tiempo, selección; sin red ni reloj real | `backend/tests/test_game_*.py` |
 | Oráculo | pytest y Vitest | reglas O1–O5 | `test_oraculo_correccion.py`, `oraculo.test.tsx` |
+| Propiedades | Hypothesis y fast-check | miles de entradas generadas: ida y vuelta de números en 5 idiomas, variantes de clave, barajado | `backend/tests/test_propiedades_correccion.py`, `frontend/src/test/propiedades.test.ts` |
+| Paridad backend–frontend | tablas JSON compartidas | servidor, modo simulado y demo califican igual | `harness/fixtures/*.json` |
+| Contrato de importación | esquema generado + cursos de ejemplo | lo que el LLM entrega se importa o falla como debe | `backend/tests/test_esquema_curso.py`, `harness/fixtures/cursos/` |
 | Integración | pytest + TestClient + SQLite en memoria | API, permisos, importación, persistencia | `backend/tests/test_play*.py`, `test_pipeline_api.py` |
 | Componentes | Vitest + Testing Library | la UI muestra lo que dice el servidor; teclado y foco | `frontend/src/test/` |
 | De punta a punta | Playwright (pendiente, fase 2) | flujos reales en navegador, incluido doble envío | — |

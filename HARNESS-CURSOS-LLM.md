@@ -94,4 +94,5 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 ## Para mantenedores
 
 Reglas de calificación de cada tipo y política de variantes: `harness/courses/QUESTION-TYPES.md`.
+Esquema JSON exacto que debe respetar el archivo: `harness/schemas/curso-v1.schema.json`.
 Si cambias el prompt de arriba, cambia también ese archivo y corre `make verify`.

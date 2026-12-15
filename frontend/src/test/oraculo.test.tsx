@@ -52,3 +52,15 @@ describe("Opción múltiple: el color sale del veredicto del servidor", () => {
     expect(document.querySelectorAll(".incorrecta")).toHaveLength(0);
   });
 });
+
+describe("El veredicto no depende solo del color (WCAG 1.4.1)", () => {
+  it("cada opción resuelta tiene marca visible y nombre accesible con el veredicto", async () => {
+    const { rerender } = render(<PreguntaVista pregunta={mc} onResponder={() => {}} />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: /^1\s*A|A$/ }));
+    rerender(<PreguntaVista pregunta={mc} onResponder={() => {}}
+      resultado={{ correcta: false, respuesta_correcta: 1, explicacion: "", vidas: 9, mascota: null, xp_ganada: 0 }} />);
+    expect(screen.getByRole("button", { name: "B (respuesta correcta)" })).toHaveTextContent("✓");
+    expect(screen.getByRole("button", { name: "A (tu respuesta, incorrecta)" })).toHaveTextContent("✗");
+  });
+});

@@ -4,6 +4,42 @@ Bitácora de sesiones, la más reciente arriba. Cada entrada: qué cambió, cóm
 real de `make verify`) y qué queda pendiente.
 
 
+
+## 2026-12-14 · Investigación, pruebas por propiedades, esquema del curso e IA_SERVIDOR
+
+**Qué cambió**
+- `harness/design/INVESTIGACION-2026-12-14.md`: fondos, color, personajes interactivos, bugs de
+  apps parecidas y tecnología, con fuentes y marca de fiabilidad.
+- Pruebas por propiedades: Hypothesis (backend) y fast-check (frontend), ambas como
+  dependencias de desarrollo.
+- F-011: esquema `harness/schemas/curso-v1.schema.json` generado desde Pydantic, con prueba de
+  sincronía, y cursos de ejemplo válidos e inválidos.
+- F-012: `IA_SERVIDOR=false` por defecto. `obtener_key_descifrada` devuelve None y `POST /api/keys`
+  responde 403; las keys guardadas se conservan. Hay un test que limita qué módulos pueden crear
+  clientes de IA. La suite general corre con `IA_SERVIDOR=true` (conftest) para seguir probando
+  esos flujos con `LLMFalso`.
+- El veredicto de cada opción tiene nombre accesible (WCAG 1.4.1).
+
+**Mutaciones:** forzar el punto como decimal → fast-check da el contraejemplo 100000 en de-DE y
+es-ES.
+
+**Lección:** Vitest no revisa tipos; un test con una prop inexistente pasó en Vitest y lo atrapó
+`tsc` dentro de `make verify`. Por eso verify incluye tsc.
+
+**Hallazgo sin decidir:** la importación no baraja opciones (P13 en DECISIONS).
+
+**Verificación (`make verify`, salida real)**
+```text
+harness_check: OK
+All checks passed!
+842 passed in 27.11s
+ Test Files  22 passed (22)
+      Tests  224 passed (224)
+verificar: TODO EN VERDE
+```
+
+**Pendiente:** F-008 (SOS-002), F-010 (Playwright), F-014 a F-017, decisión P13.
+
 ## 2026-12-14 · Arreglo de calificación (P10–P12) y doble envío
 
 **Qué cambió**

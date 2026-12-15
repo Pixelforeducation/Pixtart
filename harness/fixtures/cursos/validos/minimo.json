@@ -1,0 +1,1 @@
+{"titulo": "Fixture: una pregunta", "secciones": [{"titulo": "S", "niveles": [{"titulo": "N", "preguntas": [{"tipo": "true_false", "enunciado": "¿1 + 1 = 2?", "respuesta": true, "explicacion": "Aritmética.", "dificultad": 1}]}]}]}

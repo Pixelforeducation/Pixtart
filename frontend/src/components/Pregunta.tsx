@@ -131,7 +131,7 @@ function Opciones({ opciones, eliminadas, bloqueada, correcta, onResponder, vf =
             <li key={i} style={{ ["--i" as string]: i }}>
               <button type="button" className={`jg-loseta ${elim ? "eliminada" : ""} ${nuevas.includes(i) ? "jg-humo" : ""} ${clase}`} aria-pressed={sel === i}
                 disabled={elim || bloqueada} onClick={() => setSel(i)} aria-keyshortcuts={String(i + 1)}
-                aria-label={elim ? `${o} (descartada por la ayuda)` : undefined}>
+                aria-label={elim ? `${o} (descartada por la ayuda)` : clase === "correcta" ? `${o} (respuesta correcta)` : clase === "incorrecta" ? `${o} (tu respuesta, incorrecta)` : undefined}>
                 <span className="jg-tecla" aria-hidden="true">{i + 1}</span>
                 <span className="jg-loseta-txt">{o}</span>
                 {clase === "correcta" && <span className="jg-marca jg-marca-bien" aria-hidden="true">✓</span>}

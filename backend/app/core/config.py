@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     master_key: str = ""
     # En tests: las tareas Celery corren en el mismo proceso.
     celery_eager: bool = False
+    # D-2026-12-14-01: los cursos se hacen con el LLM del estudiante (HARNESS-CURSOS-LLM.md).
+    # Apagado, ninguna ruta usa API keys guardadas ni acepta nuevas; los datos se conservan.
+    ia_servidor: bool = False
 
 
 @lru_cache

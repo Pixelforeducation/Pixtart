@@ -45,6 +45,9 @@ error nunca se ve como acierto. La estética va después (`harness/core/DECISION
 | Bugs típicos de apps parecidas | `harness/quality/BUG-CATALOG.md` |
 | Qué hay que hacer y si ya pasa | `harness/core/funciones.json` |
 | Cuándo algo está terminado | `harness/core/DEFINITION-OF-DONE.md` |
+| Esquema del curso que entrega el LLM | `harness/schemas/curso-v1.schema.json` (generado; no editar a mano) |
+| Casos de calificación compartidos | `harness/fixtures/` |
+| Investigación de arte, color, personajes y tecnología | `harness/design/INVESTIGACION-2026-12-14.md` |
 
 Fuera del repo (histórico, solo lectura): `../openspec/`, `../design/`, `../decisiones/`,
 `../PLAN-implementacion.md`. Si chocan con `harness/core/DECISIONS.md`, gana el harness.

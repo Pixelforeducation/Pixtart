@@ -13,6 +13,13 @@ harness/
     funciones.json        funciones verificables con `pasa` y `evidencia`
   courses/
     QUESTION-TYPES.md     contrato y calificación de cada tipo de pregunta
+  design/
+    INVESTIGACION-2026-12-14.md  fondos, color, personajes, bugs y tecnología, con fuentes
+  fixtures/
+    correccion.json, numeros.json  casos que corren en pytest y en Vitest
+    cursos/               cursos válidos e inválidos para el importador
+  schemas/
+    curso-v1.schema.json  generado desde Pydantic por scripts/generar_esquema.py
   quality/
     TEST-STRATEGY.md      reglas de oráculo O1–O5, capas y determinismo
     BUG-REGISTRY.md       bugs confirmados y sospechas, cada uno con su prueba

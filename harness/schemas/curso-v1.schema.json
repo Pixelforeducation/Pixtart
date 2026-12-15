@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixtart.local/schemas/curso-v1.schema.json",
+  "description": "Curso para importar en Pixtart (POST /api/cursos/importar). Generado desde backend/app/pipeline/esquemas.py; reglas de cada tipo en harness/courses/QUESTION-TYPES.md.",
+  "$defs": {
+    "NivelImportado": {
+      "additionalProperties": false,
+      "properties": {
+        "titulo": {
+          "maxLength": 200,
+          "title": "Titulo",
+          "type": "string"
+        },
+        "es_calentamiento": {
+          "default": false,
+          "title": "Es Calentamiento",
+          "type": "boolean"
+        },
+        "preguntas": {
+          "items": {
+            "$ref": "#/$defs/PreguntaImportada"
+          },
+          "maxItems": 200,
+          "title": "Preguntas",
+          "type": "array"
+        }
+      },
+      "required": [
+        "titulo"
+      ],
+      "title": "NivelImportado",
+      "type": "object"
+    },
+    "PreguntaImportada": {
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "multiple_choice",
+            "true_false",
+            "fill_text",
+            "fill_code",
+            "numeric",
+            "ordering",
+            "open",
+            "math_problem",
+            "proof"
+          ],
+          "title": "Tipo",
+          "type": "string"
+        },
+        "enunciado": {
+          "maxLength": 2000,
+          "title": "Enunciado",
+          "type": "string"
+        },
+        "respuesta": {
+          "title": "Respuesta"
+        },
+        "opciones": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opciones"
+        },
+        "tolerancia": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tolerancia"
+        },
+        "explicacion": {
+          "default": "",
+          "maxLength": 3000,
+          "title": "Explicacion",
+          "type": "string"
+        },
+        "pista": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pista"
+        },
+        "dificultad": {
+          "default": 3,
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Dificultad",
+          "type": "integer"
+        },
+        "tiempo_s": {
+          "anyOf": [
+            {
+              "maximum": 3600,
+              "minimum": 5,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tiempo S"
+        },
+        "fuente_pagina": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente Pagina"
+        },
+        "fuente_documento": {
+          "anyOf": [
+            {
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fuente Documento"
+        }
+      },
+      "required": [
+        "tipo",
+        "enunciado",
+        "respuesta"
+      ],
+      "title": "PreguntaImportada",
+      "type": "object"
+    },
+    "SeccionImportada": {
+      "additionalProperties": false,
+      "properties": {
+        "titulo": {
+          "maxLength": 200,
+          "title": "Titulo",
+          "type": "string"
+        },
+        "niveles": {
+          "items": {
+            "$ref": "#/$defs/NivelImportado"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Niveles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "titulo",
+        "niveles"
+      ],
+      "title": "SeccionImportada",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "titulo": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Titulo",
+      "type": "string"
+    },
+    "tema": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Tema",
+      "type": "string"
+    },
+    "secciones": {
+      "items": {
+        "$ref": "#/$defs/SeccionImportada"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Secciones",
+      "type": "array"
+    }
+  },
+  "required": [
+    "titulo",
+    "secciones"
+  ],
+  "title": "CursoImportado",
+  "type": "object"
+}

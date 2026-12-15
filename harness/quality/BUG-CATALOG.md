@@ -52,3 +52,14 @@ conviene abrirlas antes de citarlas en un trabajo formal.
 | E1 | El agente declara terminado algo que no funciona de punta a punta | [Anthropic: harnesses para agentes de larga duración](https://anthropic.com/engineering/effective-harnesses-for-long-running-agents) † | `harness/core/funciones.json` con `pasa` y `evidencia`; una función por sesión |
 | E2 | Un `AGENTS.md` enorme que nadie verifica y se desactualiza | [OpenAI: harness engineering](https://openai.com/index/harness-engineering/) † | `AGENTS.md` corto como mapa; `scripts/harness_check.py` valida enlaces y registro |
 | E3 | Tests que pasan sin probar nada (oráculo circular, colección vacía) | Caso real en este repo (2026-12-14) | Reglas O1, O4 y 7 de `TEST-STRATEGY.md` |
+
+## F. Hallazgos de la investigación del 2026-12-14
+
+Detalle y fuentes en `harness/design/INVESTIGACION-2026-12-14.md`, sección 4.
+
+| ID | Riesgo | Evidencia externa | Prevención |
+| --- | --- | --- | --- |
+| F1 | «Mi respuesta debió aceptarse» es el 72 % de los reportes de Duolingo | [Duolingo: user reports](https://blog.duolingo.com/how-user-reports-improve-course-content) | Calificación tolerante (D-04), tablas compartidas y F-017 |
+| F2 | Reestructurar un curso marca unidades no estudiadas como completas | [Android Authority](https://androidauthority.com/duolingo-broken-updated-courses-why-i-quit-3686405) | Test: editar un curso publicado no cambia el progreso ganado |
+| F3 | Veredicto comunicado solo con rojo y verde | [Xbox XAG 102](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102), [WCAG 1.4.1](https://accessibility.psu.edu/legibility/contrast/colorcoding) | Icono, texto y nombre accesible; probado en `frontend/src/test/oraculo.test.tsx` |
+| F4 | Posición de la respuesta correcta predecible en cursos importados | Sesgo de posición de los LLM (conocido) | Decisión P13 |
