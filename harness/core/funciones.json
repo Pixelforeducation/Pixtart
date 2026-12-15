@@ -244,6 +244,20 @@
       ],
       "pasa": true,
       "evidencia": "backend/tests/test_teoria_generada.py (12: teoría por nivel jugable sin llamadas extra, prompt y esquema, 6 conceptos inválidos descartados sin tumbar el curso, tope de 3, texto como dato, sin conceptos, reintento sin duplicar); frontend/src/test/teoria.test.tsx (8). Mutación: guardar sin validar hace fallar 6 pruebas; con topes en el esquema de la llamada el curso terminaba en error. make verify 2026-12-15: 883 + 247 en verde."
+    },
+    {
+      "id": "F-020",
+      "prioridad": 1,
+      "categoria": "cursos",
+      "descripcion": "Las preguntas generadas son de la materia y no obvias: nada de logística del curso (fechas de exámenes, calificación, profesor, horario), ni del documento como objeto, ni respuestas que se adivinen sin estudiar. Reglas en harness/courses/QUESTION-QUALITY.md, aplicadas al prompt del estudiante y al de la IA de la app.",
+      "pasos": [
+        "harness/courses/QUESTION-QUALITY.md (R1–R11, dos pruebas, caso real)",
+        "Prompt de HARNESS-CURSOS-LLM.md",
+        "SISTEMA y paso de estructura en backend/app/pipeline/prompts.py; VERSION_PROMPT nuevo",
+        "make verify"
+      ],
+      "pasa": true,
+      "evidencia": "backend/tests/test_calidad_preguntas.py (27: cada regla en los dos prompts, la estructura salta la logística, R1–R11 documentadas, no es filtro por palabras, versión nueva). Antes del cambio fallaban 23 de 27. Mutación: quitar el bloque de SISTEMA y el aviso de la estructura hace fallar 12. make verify 2026-12-15: ver PROGRESS.md."
     }
   ]
 }

@@ -91,9 +91,39 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 >   la fuente, no ambiguos.
 > - Si una pregunta admite dos interpretaciones válidas, reescríbela o usa `open`.
 >
+> **Qué preguntar y qué no.** El curso enseña la materia, no el curso como evento:
+>
+> - Pregunta solo sobre el contenido de la materia. Prueba: ¿la respondería bien alguien que domina
+>   el tema pero nunca tomó este curso (otra escuela, otro profesor)? Si no, no la hagas.
+> - Nunca preguntes por la logística del curso: fechas de exámenes o entregas, calificación o
+>   ponderación, horario, salón, profesor o ayudantes, reglas de clase, plataformas o avisos.
+> - Las páginas de portada, temario, calendario, forma de evaluar, índice, bibliografía o avisos no
+>   generan preguntas ni niveles. Úsalas solo para saber qué temas pesan más.
+> - Nada sobre el documento como objeto: número de página, de diapositiva o de capítulo, qué ejemplo
+>   usó el autor, quién escribió el libro o qué edición es.
+> - Un dato suelto (fecha, nombre, cifra) solo si es contenido de la materia y el material lo trata
+>   como importante; en Historia, una fecha puede ser materia.
+> - Reparte las preguntas según el peso de cada tema; ningún detalle menor acapara un nivel.
+> - Si no alcanzan las preguntas buenas, haz menos preguntas antes que rellenar con logística u
+>   obviedades. Si el material casi no trae contenido (solo temario o avisos), dímelo en lugar de
+>   generar el curso.
+>
+> **Nada obvio.** Prueba: ¿la acertaría alguien que no estudió, leyendo solo el enunciado y las
+> opciones? Si sí, reescríbela.
+>
+> - La respuesta no aparece en el enunciado, ni como la única palabra repetida en una opción.
+> - Los distractores son errores creíbles de alguien que estudió a medias: del mismo tema, de la
+>   misma categoría y de largo parecido. Nada absurdo ni de broma; la correcta no es la más larga.
+> - En `true_false`, no copies una frase del material tal cual. Las falsas cambian algo que importa
+>   (una causa, un orden, una condición), sin «siempre» o «nunca» como pista.
+> - La mayoría de las preguntas piden aplicar, comparar, predecir o explicar por qué; recordar una
+>   definición no basta. El calentamiento puede ser de memoria, pero de la materia.
+> - Cada pregunta mide una idea distinta; no repitas la misma con otras palabras.
+>
 > Antes de entregar, revisa cada pregunta: resuelve tú mismo el enunciado sin ver la respuesta y
 > confirma que coincide con `respuesta`; para `multiple_choice`, confirma que el índice apunta a la
-> opción correcta contando desde 0.
+> opción correcta contando desde 0. Después pasa las dos pruebas de arriba (¿es de la materia?,
+> ¿hace pensar?) y quita o reescribe las que fallen.
 >
 > **Teoría (opcional, recomendada).** En cada sección, `teoria` lista los conceptos que el jugador
 > lee antes de jugar. Arma el curso al revés: primero decide las preguntas de cada nivel y luego los
@@ -134,6 +164,8 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 - El importador admite un máximo de 200 preguntas por curso, 30 secciones, 30 niveles por sección y 5 MB
   por archivo.
 - Las preguntas inválidas no aparecen al jugar. Revisa la lista de problemas de cada una antes de publicar.
+- Pixtart no detecta solo una pregunta irrelevante u obvia. Al revisar el borrador, quita las que hablen
+  de fechas, calificaciones, el profesor o el documento (lista en `harness/courses/QUESTION-QUALITY.md`).
 - La teoría admite hasta 60 conceptos por sección y 20 por nivel. Un nivel que cita un concepto que no
   está en la teoría de su sección, o un `id` repetido, hace que la importación se rechace con el motivo.
 - Ejemplo completo para importar o para enseñarle a tu LLM la forma: `cursos/sistemas-operativos.json`.
@@ -142,6 +174,7 @@ tener entre 1 y 200 preguntas y un máximo de 5 MB.
 
 ## Para mantenedores
 
+Qué se pregunta y qué no (relevancia y preguntas obvias): `harness/courses/QUESTION-QUALITY.md`.
 Cómo se arma y se muestra la teoría (plantilla, origen y reglas): `harness/courses/THEORY.md`.
 Reglas de calificación de cada tipo y política de variantes: `harness/courses/QUESTION-TYPES.md`.
 Esquema JSON exacto que debe respetar el archivo: `harness/schemas/curso-v1.schema.json`.

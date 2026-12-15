@@ -40,6 +40,9 @@ cobrar vida ni dar XP otra vez (BUG-006).
 
 ## Reglas para quien escribe preguntas (personas o LLM)
 
+Estas reglas son para que una respuesta correcta se califique bien. Qué vale la pena preguntar
+(de la materia y no de la logística del curso, nada obvio) está en `QUESTION-QUALITY.md`.
+
 El calificador ya tolera acentos, puntuación final, espacios en código y separadores de miles.
 Aun así, estas reglas evitan los casos que ninguna normalización cubre:
 

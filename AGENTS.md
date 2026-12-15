@@ -40,6 +40,7 @@ error nunca se ve como acierto. La estética va después (`harness/core/DECISION
 | --- | --- |
 | Qué se decidió y qué manda | `harness/core/DECISIONS.md` |
 | Cómo se califica cada tipo de pregunta | `harness/courses/QUESTION-TYPES.md` |
+| Qué preguntar y qué no (relevancia, nada obvio) | `harness/courses/QUESTION-QUALITY.md` |
 | Cómo se arma y se muestra la teoría | `harness/courses/THEORY.md` |
 | Cómo probar (reglas de oráculo O1–O5) | `harness/quality/TEST-STRATEGY.md` |
 | Bugs conocidos y su prueba | `harness/quality/BUG-REGISTRY.md` |

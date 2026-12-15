@@ -11,7 +11,7 @@ La configuración del autor va aparte, en <instrucciones_del_autor>, fuera del d
 import json
 import re
 
-VERSION_PROMPT = "2026-12-15.1"
+VERSION_PROMPT = "2026-12-15.2"
 
 # Conceptos de teoría por nivel que se piden junto con sus preguntas (F-019).
 MAX_CONCEPTOS_NIVEL = 3
@@ -48,6 +48,29 @@ CALIDAD:
 - Indica en fuente_pagina la página del documento ([página N]) de donde sale la pregunta y en \
 fuente_documento el nombre exacto de ese documento (su atributo nombre). Las páginas se \
 numeran dentro de cada documento.
+
+QUÉ PREGUNTAR (harness/courses/QUESTION-QUALITY.md):
+- Pregunta solo sobre la materia. Prueba: ¿la respondería bien alguien que domina el tema pero \
+nunca tomó este curso? Si no, no la hagas.
+- Nunca preguntes por la logística del curso: fechas de exámenes o entregas, calificación o \
+ponderación, horario, salón, profesor o ayudantes, reglas de clase, plataformas, avisos.
+- Las páginas de portada, temario, calendario, forma de evaluar, índice, bibliografía o avisos \
+no generan preguntas; solo indican qué temas pesan más.
+- Nada sobre el documento como objeto: número de página, de diapositiva o de capítulo, qué \
+ejemplo usó el autor, quién escribió el libro.
+- Un dato suelto (fecha, nombre, cifra) solo si es contenido de la materia y el documento lo \
+trata como importante. Reparte las preguntas según el peso de cada tema.
+
+NADA OBVIO:
+- Prueba: ¿la acertaría alguien que no estudió, leyendo solo el enunciado y las opciones? Si sí, \
+reescríbela.
+- La respuesta no aparece en el enunciado, ni como la única palabra repetida en una opción.
+- Los distractores son errores creíbles de alguien que estudió a medias: mismo tema, misma \
+categoría, largo parecido. Nada absurdo ni de broma; la correcta no es la más larga.
+- En true_false no copies una frase del documento tal cual; las falsas cambian algo que importa \
+(causa, orden, condición), sin "siempre" o "nunca" como pista.
+- La mayoría pide aplicar, comparar, predecir o explicar por qué, no solo recordar una \
+definición. Cada pregunta mide una idea distinta.
 
 FORMATO DE RESPUESTA POR TIPO:
 - multiple_choice: opciones = 3 a 5 textos distintos; respuesta = índice (entero desde 0).
@@ -170,6 +193,9 @@ def mensajes_estructura(documentos: Documentos, config: dict, max_niveles: int) 
     encargo = (
         "<encargo>\nAnaliza el documento y propone la estructura del curso: secciones "
         "(temas grandes, en orden de estudio) y, dentro de cada una, niveles (subtemas). "
+        "Los niveles salen solo del contenido de la materia: ninguna sección ni nivel para "
+        "páginas de logística (portada, temario, calendario, fechas de exámenes, forma de "
+        "evaluar, índice, bibliografía, avisos); úsalas solo para saber qué temas pesan más. "
         "El PRIMER nivel de cada sección debe ser un calentamiento (es_calentamiento = true) "
         "de repaso suave; los demás, es_calentamiento = false. "
         f"En total no más de {max_niveles} niveles. Para cada nivel da un resumen de 2-5 "
