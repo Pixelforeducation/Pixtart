@@ -52,3 +52,17 @@ cd backend && uv venv --python 3.12 .venv && uv pip install --python .venv -e ".
 cd frontend && npm ci && cd ..
 make verify   # corre todas las pruebas y el lint
 ```
+
+### Demo en GitHub Pages
+GitHub Pages solo sirve archivos estáticos, así que ahí se publica una **demo**: el frontend con la
+API simulada (`VITE_MOCK=1`). Corre en el navegador, no guarda progreso real y no importa ni genera
+cursos. El juego completo necesita el backend (`docker compose up --build`).
+
+- Se publica sola con `.github/workflows/pages.yml` en cada push a `main` (o a mano desde *Actions*).
+  Hay que activarla una vez en *Settings → Pages → Source: GitHub Actions*.
+- Dirección: `https://<organización>.github.io/<repo>/`.
+- Cuenta de la demo: `demo@pixtart.mx` / `contrasena123`.
+- Probarla en local con la misma base que Pages:
+  ```bash
+  cd frontend && PIXTART_BASE=/Pixtart/ npm run build:demo
+  ```

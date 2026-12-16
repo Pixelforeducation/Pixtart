@@ -5,12 +5,13 @@ import { App } from "./App";
 import { ProveedorApi, ProveedorEstado } from "./contexto";
 import { instalarPuenteSonido } from "./efectos/puente";
 import "./styles.css";
+import { BASE_PUBLICA, publico } from "./publico";
 
 instalarPuenteSonido();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter basename={BASE_PUBLICA.replace(/\/$/, "")} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ProveedorApi>
         <ProveedorEstado>
           <App />
@@ -22,6 +23,6 @@ createRoot(document.getElementById("root")!).render(
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register(publico("sw.js")).catch(() => {});
   });
 }

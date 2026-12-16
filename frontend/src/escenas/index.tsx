@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { CAPAS, type Capa } from "./biomas";
 import "./escenas.css";
+import { publico } from "../publico";
 
 export type Bioma =
   | "pradera" // inicio y camino
@@ -41,7 +42,7 @@ export interface EscenaProps {
 
 /** Capas de un bioma con su URL pública (útil para precargar o para portadas). */
 export const capasDe = (bioma: Bioma): (Capa & { url: string })[] =>
-  CAPAS[bioma].map((c) => ({ ...c, url: `/fondos/${bioma}/${c.archivo}` }));
+  CAPAS[bioma].map((c) => ({ ...c, url: publico(`fondos/${bioma}/${c.archivo}`) }));
 
 /** Bioma estable para un curso (mismo curso → mismo mundo). */
 const MUNDOS_CURSO: Bioma[] = ["pradera", "bosque", "noche", "cueva"];

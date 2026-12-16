@@ -4,6 +4,7 @@
  */
 import type { TipoEncuentro } from "./logica";
 import { animDisponible, framesDe, spriteUrl } from "../arte";
+import { publico } from "../publico";
 
 export interface FichaMonstruo {
   id: string;
@@ -76,5 +77,5 @@ export function sueloPara(tema: string): Suelo {
   return "base";
 }
 
-export const FONDO = "/nivel-final/fondos/nivel-final-carrera.svg";
-export const tile = (suelo: Suelo, nombre: "grass" | "dirt" | "stone" | "wood") => `/nivel-final/tiles/${suelo}/tile-${nombre}.svg`;
+export const FONDO = publico("nivel-final/fondos/nivel-final-carrera.svg");
+export const tile = (suelo: Suelo, nombre: "grass" | "dirt" | "stone" | "wood") => publico(`nivel-final/tiles/${suelo}/tile-${nombre}.svg`);

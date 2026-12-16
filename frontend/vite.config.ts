@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   return {
+    // "/" en local y Docker; en GitHub Pages el workflow pone PIXTART_BASE=/<repo>/.
+    base: env.PIXTART_BASE || "/",
     plugins: [react()],
     server: {
       host: "0.0.0.0",
