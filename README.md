@@ -1,4 +1,14 @@
 # Pixtart
+
+## Demo pública
+
+Puedes probar el juego sin instalar ni clonar el repositorio:
+
+**https://pixelforeducation.github.io/Pixtart/**
+
+La demo usa datos simulados en el navegador. Los cambios y el progreso se reinician al recargar la página;
+no requiere cuenta, backend ni base de datos. El despliegue se actualiza automáticamente al hacer push a `main`.
+
 ### 1. Requisitos
 - [Git](https://git-scm.com/)
 - [Docker](https://docs.docker.com/get-docker/) con Docker Compose (en Windows y Mac viene con Docker Desktop)
