@@ -10,6 +10,13 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+## 2026-12-16 · Licencia MIT
+
+- Se agregó la licencia MIT con la autorización del equipo.
+- Verificación con `make verify` en una copia limpia: harness y Ruff OK, 915 pruebas de
+  backend aprobadas y 1 omitida, 249 pruebas de frontend en 26 archivos y build correcto.
+- Pendiente: desplegar una demo pública con backend y base de datos propios.
+
 ## 2026-12-15 · Demo del frontend en GitHub Pages
 
 - GitHub Pages solo sirve estáticos: se publica la demo con la API simulada (`VITE_MOCK=1`), no el
