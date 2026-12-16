@@ -3,11 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { useApi, useSesion } from "../contexto";
 import { correoValido, esMayorDeEdad, mensajeError, zonaHoraria } from "../lib/validacion";
 import { Sprite } from "../components/Sprite";
+import { publico } from "../publico";
 
 function Marco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <main id="contenido" className="principal" style={{ maxWidth: 480, paddingBottom: 32 }}>
-      <div className="centro"><Sprite src="/sprites/ogre-green.svg" alt="" tam={96} /></div>
+      <div className="centro"><Sprite src={publico("sprites/ogre-green.svg")} alt="" tam={96} /></div>
       <h1 className="centro">{titulo}</h1>
       <div className="panel">{children}</div>
     </main>

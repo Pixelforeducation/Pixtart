@@ -10,6 +10,7 @@ import { esEquipable, HeroeEquipado } from "../components/juego/HeroeEquipado";
 import "../components/juego/heroe.css";
 import { Sprite as SpriteViejo, srcMascota } from "../components/Sprite";
 import { SpriteSeguro } from "./SpriteSeguro";
+import { publico } from "../publico";
 
 /** Rayo de racha 7×9 (respaldo hasta que exista icono/racha). */
 function Rayo({ tam = 24 }: { tam?: number }) {
@@ -94,7 +95,7 @@ export function MascotaVisual({ especie, alt, className, etapa }: { especie: str
 }
 
 export function CofreVisual({ tipo = "normal", alt = "", className }: { tipo?: "normal" | "legendario"; alt?: string; className?: string }) {
-  const viejo = tipo === "legendario" ? "/sprites/chest-legendary.svg" : "/sprites/chest-normal.svg";
+  const viejo = tipo === "legendario" ? publico("sprites/chest-legendary.svg") : publico("sprites/chest-normal.svg");
   return <SpriteSeguro nombre={`cofre/${tipo}`} alt={alt} className={className} respaldo={<SpriteViejo src={viejo} alt={alt} className={className} />} />;
 }
 
@@ -107,5 +108,5 @@ export function ItemVisual({ id }: { id: string }) {
 export function AnfitrionVisual({ id = "owl-librarian", alt, className }: { id?: string; alt: string; className?: string }) {
   return <SpriteSeguro nombre={`anfitrion/${id}`} anim="hablar" alt={alt} className={className}
     respaldo={<SpriteSeguro nombre={`anfitrion/${id}`} alt={alt} className={className}
-      respaldo={<SpriteViejo src="/sprites/mage.svg" alt={alt} className={className} />} />} />;
+      respaldo={<SpriteViejo src={publico("sprites/mage.svg")} alt={alt} className={className} />} />} />;
 }

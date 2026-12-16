@@ -10,6 +10,22 @@ real de `make verify`) y qué queda pendiente.
 
 
 
+## 2026-12-15 · Demo del frontend en GitHub Pages
+
+- GitHub Pages solo sirve estáticos: se publica la demo con la API simulada (`VITE_MOCK=1`), no el
+  juego completo. Workflow `.github/workflows/pages.yml` (push a `main` o manual); `npm run build:demo`
+  compila y copia `index.html` a `404.html` para que las rutas de React Router funcionen en Pages.
+- Base configurable: `vite.config.ts` usa `PIXTART_BASE` (por defecto `/`, Docker y local no cambian).
+  Nuevo `frontend/src/publico.ts` (`publico()` antepone `BASE_URL`); lo usan los sprites, fondos,
+  nivel final, `Auth`, el registro del SW y el `basename` del router. `sw.js` calcula sus rutas desde
+  su alcance (caché `pixtart-v2`); `manifest.webmanifest` usa rutas relativas.
+- Verificado a mano: build con `PIXTART_BASE=/Pixtart/` servido bajo `/Pixtart/`: HTML, CSS (9-slice),
+  sprites, nivel final, `sw.js` y manifest responden 200; sin rutas `/sprites`… absolutas en el
+  bundle; Chrome headless muestra el login con sprites y bordes.
+- `make verify`: harness OK, ruff OK, pytest 916, vitest 26 archivos / 249, build OK.
+- Pendiente: activar *Settings → Pages → Source: GitHub Actions* en el repo; el workflow solo
+  corre al llegar a `main`. Sin prueba automática de la base `/Pixtart/`.
+
 ## 2026-12-15 · Preguntas de la materia y no obvias (F-020)
 
 - Reporte del autor: un LLM que siguió el harness preguntó sobre todo las fechas de los exámenes de

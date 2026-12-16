@@ -8,6 +8,7 @@
     "dev:mock": "VITE_MOCK=1 vite",
     "dev:mock:maxeada": "vite --mode mock-maxeada",
     "build": "tsc -p tsconfig.build.json --noEmit && vite build",
+    "build:demo": "VITE_MOCK=1 npm run build && cp dist/index.html dist/404.html",
     "preview": "vite preview",
     "test": "vitest",
     "typecheck": "tsc --noEmit"
